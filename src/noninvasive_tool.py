@@ -31,8 +31,12 @@ OUT = os.path.join(ROOT, "results", "figures")
 SYN_OUT = os.path.join(ROOT, "results", "synthetic")      # outputs of a synthetic clinical file never share a folder with real ones
 from ph_stats import SD_PFT, SPREAD
 OPTIONAL = ["sPAP_echo", "PA_diam", "logBNP", "RV_FAC", "RA_area"]
+EXTRA = ["S_wave", "RV_mid"]              # tricuspid S' wave (cm/s) and mid diameter of the right ventricle (cm): linear echo measurements
+# the two sets the tool reports for every patient: what a patient already has, and that plus a blood test and two linear echo measurements
+MINIMUM = ["PA_diam"]; COMPACT = ["PA_diam", "logBNP", "S_wave", "RV_mid"]
 COLS = {"FVC": "FVC (%)", "DLCO": "DLCO aj (%)", "mPAP": "PmAP", "PVR": "RVP (UW)", "PAWP": "Cuña", "sPAP_echo": "PSAP",
         "PA_diam": "Diámetro AP (mm)", "BNP": "BNP (pg/mL)", "RV_FAC": "FACVD (%)", "RA_area": "ÁREA_AD(CM2)",
+        "S_wave": "ONDA S TRICUSPIUDEA (CM/S)", "RV_mid": "VD DIAM MEDIO",
         "pattern": "Patrón tomográfico", "dx": "Diagnóstico", "ID": "ID"}
 
 
@@ -84,7 +88,9 @@ def case_weights(R):
 def fit_obs(train):
     """x = a + b mPAP + N(0, sd), per optional input, from catheterised patients."""
     M = {}
-    for k in OPTIONAL:
+    for k in OPTIONAL + EXTRA:
+        if k not in train:
+            continue
         s = np.isfinite(train[k].astype(float)) & train.mPAP.notna()      # a BNP of 0 has no logarithm: not an observation
         if s.sum() < 8:
             continue
@@ -93,6 +99,7 @@ def fit_obs(train):
     return M
 
 
+PH_MMHG = 20.0            # pulmonary hypertension is mPAP above this (2022 ESC/ERS); 25 mmHg and above is kept as a severity class
 EDGES = np.array([-np.inf, 20, 25, 35, 45, np.inf])       # mPAP classes of the severity prior, mmHg
 
 
@@ -118,7 +125,7 @@ def posterior(R, row, use, M, prevalence=None, prior_w=None):
     if prior_w is not None:
         w = w * prior_w
     elif prevalence is not None:
-        ph = R.mPAP.values >= 25; p0 = float((cw * ph).sum() / cw.sum())
+        ph = R.mPAP.values > PH_MMHG; p0 = float((cw * ph).sum() / cw.sum())
         w = w * np.where(ph, prevalence / p0, (1 - prevalence) / (1 - p0))
     return w / w.sum()
 
@@ -165,6 +172,9 @@ def load_clinical(path):
     P = pd.DataFrame({k: d[v] for k, v in COLS.items() if v in d.columns})
     for k in P.columns.difference(["pattern", "dx", "ID"]):
         P[k] = pd.to_numeric(P[k], errors="coerce")
+    for k in ["BNP"] + [k for k in OPTIONAL + EXTRA if k != "logBNP"]:
+        if k not in P:
+            P[k] = np.nan                                                # a file without the column: the input is missing for everyone
     P["PA_diam"] = P.PA_diam.where(P.PA_diam > 0); P["logBNP"] = np.log(P.BNP.where(P.BNP > 0))      # 0 is not a measurement
     pat = P.pattern.astype(str).str.upper()
     P["group"] = np.where(pat.str.contains("NIU"), "UIP", np.where(pat.str.contains("NINE"), "NSIP", "other"))
@@ -201,12 +211,14 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
     from sklearn.pipeline import make_pipeline
-    V = P.dropna(subset=["FVC", "DLCO", "mPAP"]).reset_index(drop=True); y = (V.mPAP >= 25).values
+    V = P.dropna(subset=["FVC", "DLCO", "mPAP"]).reset_index(drop=True); y = (V.mPAP > PH_MMHG).values; y25 = (V.mPAP >= 25).values
     rng = np.random.default_rng(seed); res, per = [], {}
     FOLDS = [rng.permutation(len(V)) % k for _ in range(n_rep)]          # the same partitions for every set of inputs: comparisons are paired
     for name, use in sets.items():
+        if use and V[use].notna().sum().min() < 8:                       # an input of the set is absent from the file
+            continue
         est = np.zeros((n_rep, len(V))); pph = np.zeros_like(est); lo = np.zeros_like(est); hi = np.zeros_like(est); plr = np.full_like(est, np.nan)
-        lor = np.zeros_like(est); hir = np.zeros_like(est); sdd = []; pph20 = np.zeros_like(est); pphr = np.zeros_like(est)
+        lor = np.zeros_like(est); hir = np.zeros_like(est); sdd = []; pph20 = np.zeros_like(est); pphr = np.zeros_like(est); pphr20 = np.zeros_like(est)
         cc = V[["FVC", "DLCO"] + use].notna().all(axis=1).values                 # complete cases, for the regression
         for r in range(n_rep):
             fold = FOLDS[r]
@@ -221,15 +233,17 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
                     g = V.group.iloc[j]; Rj = R[g]                                  # reference of the patient's pattern
                     s = summarise(Rj, posterior(Rj, V.iloc[j], use, M, prev, PW[g] if PW else None), extra_sd=sd_d)
                     est[r, j], pph[r, j], lo[r, j], hi[r, j], lor[r, j], hir[r, j] = s["mPAP"], s["pPH"], s["lo"], s["hi"], s["lo_ref"], s["hi_ref"]
-                    pph20[r, j], pphr[r, j] = s["pPH20"], s["pPH_ref"]
+                    pph20[r, j], pphr[r, j], pphr20[r, j] = s["pPH20"], s["pPH_ref"], s["pPH20_ref"]
                 trc = tr[cc[tr]]; tec = te[cc[te]]
                 if len(tec) and len(np.unique(y[trc])) == 2:
                     lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(V.iloc[trc][["FVC", "DLCO"] + use], y[trc])
                     plr[r, tec] = lr.predict_proba(V.iloc[tec][["FVC", "DLCO"] + use])[:, 1]
         m = V.mPAP.values
-        auc = [roc_auc_score(y, pph[r]) for r in range(n_rep)]
-        auc_cc = [roc_auc_score(y[cc], pph[r][cc]) for r in range(n_rep)]
-        auc_lr = [roc_auc_score(y[cc], plr[r][cc]) for r in range(n_rep)]
+        def auc_safe(y_, sc):                                              # NaN where a score is missing or one class is absent
+            ok = np.isfinite(sc); return roc_auc_score(y_[ok], sc[ok]) if ok.any() and 0 < y_[ok].sum() < ok.sum() else np.nan
+        auc = [roc_auc_score(y, pph20[r]) for r in range(n_rep)]          # the outcome is mPAP > 20 mmHg
+        auc_cc = [auc_safe(y[cc], pph20[r][cc]) for r in range(n_rep)]
+        auc_lr = [auc_safe(y[cc], plr[r][cc]) for r in range(n_rep)]
         # pre-capillary PH needs the wedge pressure and the resistance in the reference outcome (patients who have both)
         nan = pd.Series(np.nan, index=V.index)                             # a file without wedge pressure or resistance has no such outcome
         wedge, pvr = (V["PAWP"] if "PAWP" in V else nan), (V["PVR"] if "PVR" in V else nan)
@@ -239,22 +253,23 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
             ok = hemo & np.isfinite(score[0]); two = ok.any() and 0 < y_[ok].sum() < ok.sum()
             return float(np.mean([roc_auc_score(y_[ok], sc[ok]) for sc in score])) if two else np.nan
         res.append(dict(inputs=name, n=len(V), AUC_LuPNet=np.mean(auc), AUC_min=np.min(auc), AUC_max=np.max(auc),
-                        AUC_reference_only=np.mean([roc_auc_score(y, pphr[r]) for r in range(n_rep)]),
+                        AUC_reference_only=np.mean([roc_auc_score(y, pphr20[r]) for r in range(n_rep)]), n_without_PH=int((~y).sum()),
+                        AUC_25=np.mean([roc_auc_score(y25, pph[r]) for r in range(n_rep)]), n_below_25=int((~y25).sum()),
                         n_haemodynamics=int(hemo.sum()), n_precapillary_25=int(pre25[hemo].sum()), AUC_precapillary_25=auc_of(pre25, pph),
                         n_precapillary_20=int(pre20[hemo].sum()), AUC_precapillary_20=auc_of(pre20, pph20),
                         MAE_mPAP=np.mean(np.abs(est - m)), bias=np.mean(est - m), coverage90=np.mean((m >= lo) & (m <= hi)),
                         coverage90_reference_only=np.mean((m >= lor) & (m <= hir)), discrepancy_sd=np.mean(sdd), interval_width=np.mean(hi - lo),
-                        n_complete=int(cc.sum()), AUC_LuPNet_complete=np.mean(auc_cc), AUC_logistic_complete=np.mean(auc_lr)))
-        per[name] = pd.DataFrame(dict(ID=V.ID, group=V.group, mPAP=m, est=est.mean(0), lo=lo.mean(0), hi=hi.mean(0), pPH=pph.mean(0)))
+                        n_complete=int(cc.sum()), AUC_LuPNet_complete=np.nanmean(auc_cc), AUC_logistic_complete=np.nanmean(auc_lr)))
+        per[name] = pd.DataFrame(dict(ID=V.ID, group=V.group, mPAP=m, est=est.mean(0), lo=lo.mean(0), hi=hi.mean(0), pPH=pph20.mean(0), pPH25=pph.mean(0)))      # pPH: probability of mPAP > 20 mmHg
     return pd.DataFrame(res), per, V
 
 
 def compare_inputs(per, reference="FVC + DLCO", n_boot=2000, seed=0):
     """Paired comparison of every set of inputs with the reference set: same patients, same partitions. Difference in
-    area under the ROC curve (mPAP >= 25) and in absolute error of mPAP, with 95% intervals and two-sided P from a
+    area under the ROC curve (mPAP > 20 mmHg) and in absolute error of mPAP, with 95% intervals and two-sided P from a
     bootstrap of patients. Two identical configurations give a difference of exactly 0."""
     from sklearn.metrics import roc_auc_score
-    A = per[reference]; y = (A.mPAP.values >= 25).astype(int); m = A.mPAP.values; rng = np.random.default_rng(seed); rows = []
+    A = per[reference]; y = (A.mPAP.values > PH_MMHG).astype(int); m = A.mPAP.values; rng = np.random.default_rng(seed); rows = []
     idx = [i for i in (rng.integers(0, len(y), len(y)) for _ in range(n_boot)) if 0 < y[i].sum() < len(i)]
     for name, B in per.items():
         if name == reference:
@@ -268,7 +283,8 @@ def compare_inputs(per, reference="FVC + DLCO", n_boot=2000, seed=0):
 
 
 SETS = {"FVC + DLCO": [], "+ echo sPAP": ["sPAP_echo"], "+ PA diameter": ["PA_diam"], "+ BNP": ["logBNP"], "+ RV FAC": ["RV_FAC"],
-        "+ PA diameter + BNP": ["PA_diam", "logBNP"], "+ all optional": OPTIONAL}
+        "+ PA diameter + BNP": ["PA_diam", "logBNP"], "+ all optional": OPTIONAL, "+ S' wave": ["S_wave"], "+ RV mid diameter": ["RV_mid"],
+        "compact (+ PA diameter, BNP, S' wave, RV mid diameter)": COMPACT}
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--clinical", required=True); ap.add_argument("--reps", type=int, default=20)
@@ -300,16 +316,22 @@ if __name__ == "__main__":
     print("paired comparison with FVC + DLCO (same patients and partitions):"); print(CMP.round(3).to_string(index=False))
     M = fit_obs(V)
     pd.DataFrame([dict(input=k, intercept=v[0], slope_per_mmHg=v[1], sd=v[2]) for k, v in M.items()]).round(3).to_csv(os.path.join(OUT, "TableS23_measurement_models.tsv"), sep="\t", index=False)
-    rep = []
+    rep = []; named = (("", OPTIONAL), ("_minimum", MINIMUM), ("_compact", COMPACT))    # every optional input, and the two sets of the report
     for j, row in V.iterrows():
         g = row.group; F = FP.get(g, FP["other"])[0]; rest = V.drop(index=j)          # models and prior without this patient
-        Mj = fit_obs(rest); prevj = float((rest.mPAP >= 25).mean())
+        Mj = fit_obs(rest); prevj = float((rest.mPAP > PH_MMHG).mean())
         pw = severity_weights(RP[g], rest.mPAP.values) if a.prior == "severity" else None
         PWr = {q: severity_weights(RP[q], rest.mPAP.values) for q in RP} if a.prior == "severity" else None
-        rs = [summarise(RP[x.group], posterior(RP[x.group], x, OPTIONAL, Mj, prevj, PWr[x.group] if PWr else None)) for _, x in rest.iterrows()]
-        sd_d = discrepancy_sd([q["mPAP"] for q in rs], [q["var"] for q in rs], rest.mPAP.values)
-        s = summarise(RP[g], posterior(RP[g], row, OPTIONAL, Mj, prevj, pw), F, extra_sd=sd_d)
-        rep.append(dict(ID=row.ID, group=g, FVC=row.FVC, DLCO=row.DLCO, mPAP_RHC=row.mPAP, PVR_RHC=row.PVR, **s))
+        out = dict(ID=row.ID, group=g, FVC=row.FVC, DLCO=row.DLCO, mPAP_RHC=row.mPAP, PVR_RHC=row.PVR)
+        for tag, use in named:
+            rs = [summarise(RP[x.group], posterior(RP[x.group], x, use, Mj, prevj, PWr[x.group] if PWr else None)) for _, x in rest.iterrows()]
+            sd_d = discrepancy_sd([q["mPAP"] for q in rs], [q["var"] for q in rs], rest.mPAP.values)
+            s = summarise(RP[g], posterior(RP[g], row, use, Mj, prevj, pw), F, extra_sd=sd_d)
+            if tag:                                                      # the two sets: estimate, 90% interval, probabilities and the inputs the patient has
+                out.update({k + tag: s[k] for k in ("mPAP", "lo", "hi", "pPH", "pPH20")}); out["inputs" + tag] = int(sum(np.isfinite(float(row[k])) for k in use))
+            else:
+                out.update(s)
+        rep.append(out)
     pd.DataFrame(rep).round(2).to_csv(os.path.join(OUT, f"TableS24_individual_report{suf}.tsv"), sep="\t", index=False)
     for name, df in per.items():
         df.round(2).to_csv(os.path.join(OUT, f"cv{suf}_" + name.replace("+", "plus").replace(" ", "_") + ".tsv"), sep="\t", index=False)

@@ -463,15 +463,15 @@ def story6(clinical):
     ax.plot(S.AUC_logistic_complete, y, "D", ms=3.2, mfc="white", mec=DARK, mew=0.8, label="Logistic regression, complete cases (n)")
     for yy, n in zip(y, S.n_complete): ax.text(0.99, yy, str(int(n)), fontsize=5.4, va="center", ha="right")
     lab = {"FVC + DLCO": "FVC + DLCO", "+ echo sPAP": "+ echo sPAP", "+ BNP": "+ BNP", "+ PA diameter": "+ PA diameter (CT)", "+ PA diameter + BNP": "+ PA diameter + BNP", "+ all optional": "+ all optional inputs"}
-    ax.set_yticks(y); ax.set_yticklabels([lab[i] for i in S.inputs], fontsize=5.8); ax.set(xlim=(0.55, 1.0), ylim=(-0.6, len(S) - 0.4), xlabel="AUC for mPAP ≥ 25 mmHg")
+    ax.set_yticks(y); ax.set_yticklabels([lab[i] for i in S.inputs], fontsize=5.8); ax.set(xlim=(0.55, 1.0), ylim=(-0.6, len(S) - 0.4), xlabel="AUC for mPAP > 20 mmHg")
     ax.legend(loc="upper right", bbox_to_anchor=(1.03, -0.27), fontsize=5.6, handlelength=1)
     cv0 = pd.read_csv(os.path.join(RUN["out"], "cv_FVC_plus_DLCO.tsv"), sep="\t"); cv1 = pd.read_csv(os.path.join(RUN["out"], "cv_plus_all_optional.tsv"), sep="\t")
     ax = g.cell(1, 1, "E", pad=(12.5, 18, 2.5, 6))
     for k, df in enumerate((cv0, cv1)):
         for j, ph in enumerate((False, True)):
-            v = df.pPH[(df.mPAP >= 25) == ph]; ax.plot(k * 2.4 + j + rng.uniform(-0.15, 0.15, len(v)), v, "o", ms=2.6, color=LESION if ph else NEUTRAL, mew=0, alpha=0.85)
+            v = df.pPH[(df.mPAP > PH) == ph]; ax.plot(k * 2.4 + j + rng.uniform(-0.15, 0.15, len(v)), v, "o", ms=2.6, color=LESION if ph else NEUTRAL, mew=0, alpha=0.85)
     ax.axhline(0.7, color=DARK, lw=0.4, ls=":"); ax.axhline(0.3, color=DARK, lw=0.4, ls=":")
-    ax.set_xticks([0, 1, 2.4, 3.4]); ax.set_xticklabels(["< 25", "≥ 25", "< 25", "≥ 25"], fontsize=6); ax.set(ylabel="Estimated probability of mPAP ≥ 25 mmHg", ylim=(-0.03, 1.03), xlim=(-0.6, 4), yticks=[0, 0.3, 0.5, 0.7, 1])
+    ax.set_xticks([0, 1, 2.4, 3.4]); ax.set_xticklabels(["≤ 20", "> 20", "≤ 20", "> 20"], fontsize=6); ax.set(ylabel="Estimated probability of mPAP > 20 mmHg", ylim=(-0.03, 1.03), xlim=(-0.6, 4), yticks=[0, 0.3, 0.5, 0.7, 1])
     ax.text(0.5, -0.24, "FVC + DLCO", ha="center", fontsize=6, transform=ax.get_xaxis_transform()); ax.text(2.9, -0.24, "+ all optional inputs", ha="center", fontsize=6, transform=ax.get_xaxis_transform())
     ax = g.cell(1, 2, "F", pad=(12.5, 18, 2.5, 6)); e = cv1.est - cv1.mPAP
     ax.errorbar(cv1.mPAP, cv1.est, yerr=[cv1.est - cv1.lo, cv1.hi - cv1.est], fmt="o", ms=2.8, color=MODEL, ecolor=MODEL, elinewidth=0.4, alpha=0.85)

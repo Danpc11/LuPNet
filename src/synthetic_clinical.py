@@ -17,7 +17,8 @@ from ph_stats import SD_MPAP, SD_PFT, SPREAD, SPREAD_RHO
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OUT = os.path.join(ROOT, "data", "synthetic_patients.tsv")
 # measurement = intercept + slope x mPAP + N(0, sd); round numbers, not fitted to anyone
-MODELS = {"sPAP_echo": (30.0, 0.6, 12.0), "PA_diam": (29.0, 0.25, 4.0), "logBNP": (3.5, 0.03, 0.9), "RV_FAC": (45.0, -0.25, 7.0), "RA_area": (14.0, 0.12, 4.0)}
+MODELS = {"sPAP_echo": (30.0, 0.6, 12.0), "PA_diam": (29.0, 0.25, 4.0), "logBNP": (3.5, 0.03, 0.9), "RV_FAC": (45.0, -0.25, 7.0), "RA_area": (14.0, 0.12, 4.0),
+          "S_wave": (13.0, -0.08, 2.5), "RV_mid": (2.8, 0.025, 0.6)}
 
 if __name__ == "__main__":
     rng = np.random.default_rng(0); n = 60
