@@ -62,6 +62,7 @@
   summary { cursor: pointer; font-weight: 600; }
   details li { color: var(--muted); margin-bottom: 6px; }
   footer { margin-top: 26px; color: var(--muted); font-size: .88rem; max-width: 80ch; }
+input[aria-invalid="true"] { outline: 2px solid var(--ph); outline-offset: 1px; }
 </style>
 </head>
 <body>
@@ -139,7 +140,7 @@
 <script>
 const COEF = __COEF__;
 const COH = __COHORT__;      // [FVC, DLCO, mPAP, vasculopathy]
-const REF = COEF.reference;  // [FVC, DLCO, mPAP, A-a gradient, relevant vasculopathy, SpO2]
+const REF = COEF.reference;  // [FVC, DLCO, mPAP, A-a gradient, relevant vasculopathy, SpO2, PH (mPAP >= 25 before rounding), weight of the visit]
 const SD = COEF.reference_sd;
 const NS = 'http://www.w3.org/2000/svg';
 const $ = id => document.getElementById(id);
@@ -148,7 +149,16 @@ const npdf = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / s;
 const fmt = (x, d = 0) => Number.isFinite(x) ? x.toFixed(d) : '–';
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-const num = id => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : NaN; };
+// a value outside the range of its field is not used and the field is marked
+const num = id => { const e = $(id), v = parseFloat(e.value), ok = Number.isFinite(v) && v >= parseFloat(e.min) && v <= parseFloat(e.max);
+  e.setAttribute('aria-invalid', e.value !== '' && !ok ? 'true' : 'false'); return ok ? v : NaN; };
+const LABEL = { fvc: 'FVC', dlco: 'DLCO', spap: 'Echo sPAP', aa: 'A–a gradient', spo2: 'SpO₂' };
+const rejected = id => $(id).value !== '' && $(id).getAttribute('aria-invalid') === 'true';
+function clearOutputs(text) {
+  ['pph', 'prel', 'pvasc', 'dlexp', 'used'].forEach(id => { $(id).textContent = '–'; });
+  ['fph', 'frel', 'fvasc'].forEach(id => { $(id).style.width = '0%'; });
+  $('gauge').replaceChildren(); $('plot').replaceChildren(); $('note').hidden = true; $('verdict').textContent = text;
+}
 
 function estimate(x) {
   const tissue = polyval(COEF.tissue_curve, x.fvc);
@@ -165,10 +175,10 @@ function estimate(x) {
     if (use.o) q += ((r[5] - x.spo2) / SD.SpO2) ** 2;
     return -0.5 * q;
   });
-  const mx = Math.max(...ll); let w = ll.map(q => Math.exp(q - mx)); const sw = w.reduce((a, b) => a + b, 0); w = w.map(q => q / sw);
+  const mx = Math.max(...ll); let w = ll.map((q, k) => Math.exp(q - mx) * REF[k][7]); const sw = w.reduce((a, b) => a + b, 0); w = w.map(q => q / sw);
   const ess = 1 / w.reduce((a, b) => a + b * b, 0);
   let mean = 0, pph = 0, prel = 0;
-  REF.forEach((r, k) => { mean += w[k] * r[2]; pph += w[k] * (r[2] >= 25); prel += w[k] * r[4]; });
+  REF.forEach((r, k) => { mean += w[k] * r[2]; pph += w[k] * r[6]; prel += w[k] * r[4]; });
   const ord = REF.map((r, k) => [r[2], w[k]]).sort((a, b) => a[0] - b[0]);
   const wq = f => { let c = 0; for (const [m, q] of ord) { c += q; if (c >= f) return m; } return ord[ord.length - 1][0]; };
   return { tissue, dlexp, pvasc, pph, prel, mean, lo: wq(0.05), hi: wq(0.95), ess, use };
@@ -222,7 +232,9 @@ function drawPlot(fvc, dlco) {
 
 function update() {
   const x = { fvc: num('fvc'), dlco: num('dlco'), spap: num('spap'), aa: num('aa'), spo2: num('spo2') };
-  if (!(x.fvc > 0) || !(x.dlco > 0)) { $('verdict').textContent = 'Enter FVC and DLCO to see the estimates.'; return; }
+  if (!Number.isFinite(x.fvc) || !Number.isFinite(x.dlco)) {
+    clearOutputs(`Enter FVC (${$('fvc').min}–${$('fvc').max}%) and DLCO (${$('dlco').min}–${$('dlco').max}%) to see the estimates.`); return;
+  }
   const e = estimate(x);
   $('pph').textContent = fmt(100 * e.pph) + '%'; $('fph').style.width = (100 * e.pph).toFixed(1) + '%';
   $('prel').textContent = fmt(100 * e.prel) + '%'; $('frel').style.width = (100 * e.prel).toFixed(1) + '%';
@@ -234,6 +246,7 @@ function update() {
     : e.prel >= 0.4 ? 'A vascular component is possible; the data do not settle it.'
     : 'The data are in line with the extent of fibrosis; a large vascular component is less likely.';
   const msg = [];
+  ['spap', 'aa', 'spo2'].filter(rejected).forEach(id => msg.push(`${LABEL[id]} outside ${$(id).min}–${$(id).max}: not used.`));
   if (e.ess < 20) msg.push('Few simulated visits resemble these data; the estimates are uncertain.');
   if (!e.use.s && !e.use.a && !e.use.o) msg.push('Adding echocardiographic systolic pressure, the A–a gradient or SpO₂ narrows the estimates.');
   if (x.fvc < COEF.fvc_range[0] || x.fvc > COEF.fvc_range[1]) msg.push(`FVC outside the simulated range (${fmt(COEF.fvc_range[0])}–${fmt(COEF.fvc_range[1])}%); estimates are extrapolated.`);

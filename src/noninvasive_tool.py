@@ -70,7 +70,14 @@ def reference(T, per_case=25, tags=("big2", "adv2")):
     keep = []
     for _, g in R.groupby("case", sort=False):
         keep.extend(g.index[np.linspace(0, len(g) - 1, min(per_case, len(g))).round().astype(int)])
-    return R.loc[keep].reset_index(drop=True)
+    R = R.loc[keep].reset_index(drop=True)
+    # one vote per simulated case: a case seen at 25 visits must not weigh 25 times a case seen at one (mean weight 1)
+    R["cw"] = 1.0 / R.groupby("case")["case"].transform("size"); R["cw"] = R.cw / R.cw.mean()
+    return R
+
+
+def case_weights(R):
+    return R["cw"].values if "cw" in R else np.ones(len(R))
 
 
 # ------------------------------------------------------------------ measurement models and posterior
@@ -78,7 +85,7 @@ def fit_obs(train):
     """x = a + b mPAP + N(0, sd), per optional input, from catheterised patients."""
     M = {}
     for k in OPTIONAL:
-        s = train[k].notna() & train.mPAP.notna()
+        s = np.isfinite(train[k].astype(float)) & train.mPAP.notna()      # a BNP of 0 has no logarithm: not an observation
         if s.sum() < 8:
             continue
         b, a = np.polyfit(train.mPAP[s], train[k][s], 1)
@@ -93,7 +100,7 @@ def severity_weights(R, mpap_population, pseudo=0.5):
     """Prior weights that give the reference visits the distribution of mPAP of the population the tool is used in
     (five classes; `pseudo` counts per class keep an empty class from being excluded)."""
     cp = np.histogram(mpap_population, EDGES)[0] + pseudo; cp = cp / cp.sum()
-    cr = np.histogram(R.mPAP.values, EDGES)[0] / len(R)
+    cw = case_weights(R); cr = np.histogram(R.mPAP.values, EDGES, weights=cw)[0] / cw.sum()
     k = np.digitize(R.mPAP.values, EDGES[1:-1])
     return cp[k] / np.maximum(cr[k], 1e-9)
 
@@ -105,20 +112,35 @@ def posterior(R, row, use, M, prevalence=None, prior_w=None):
         sd = np.hypot(SD_PFT, SPREAD[k] * R[k].values)
         ll += -0.5 * ((R[k].values - row[k]) / sd) ** 2 - np.log(sd)
     for k in use:
-        if k in M and not pd.isna(row[k]):
+        if k in M and np.isfinite(float(row[k])):
             a, b, sd = M[k]; ll += -0.5 * ((a + b * R.mPAP.values - row[k]) / sd) ** 2
-    w = np.exp(ll - ll.max())
+    cw = case_weights(R); w = np.exp(ll - ll.max()) * cw
     if prior_w is not None:
         w = w * prior_w
     elif prevalence is not None:
-        ph = R.mPAP.values >= 25; p0 = ph.mean()
+        ph = R.mPAP.values >= 25; p0 = float((cw * ph).sum() / cw.sum())
         w = w * np.where(ph, prevalence / p0, (1 - prevalence) / (1 - p0))
     return w / w.sum()
 
 
-def summarise(R, w, F=None):
+def discrepancy_sd(est, var, measured):
+    """SD of what the reference does not explain in catheterised patients: their squared error beyond the variance of
+    the estimate. It widens the interval of a new patient (summarise, extra_sd)."""
+    return float(np.sqrt(max(0.0, np.mean((np.asarray(measured, float) - np.asarray(est, float)) ** 2) - np.mean(var))))
+
+
+def summarise(R, w, F=None, extra_sd=0.0):
+    """Estimate from the weighted reference visits. lo, hi: 90% interval; with extra_sd > 0 it is that of the reference
+    visits spread by the model-to-patient discrepancy (lo_ref, hi_ref keep the interval of the reference alone)."""
     o = np.argsort(R.mPAP.values); cw = np.cumsum(w[o]); m = R.mPAP.values
-    out = dict(mPAP=float((w * m).sum()), lo=float(m[o][np.searchsorted(cw, 0.05)]), hi=float(m[o][min(np.searchsorted(cw, 0.95), len(m) - 1)]),
+    mean = float((w * m).sum()); lo = float(m[o][np.searchsorted(cw, 0.05)]); hi = float(m[o][min(np.searchsorted(cw, 0.95), len(m) - 1)])
+    lo_ref, hi_ref = lo, hi
+    if extra_sd > 0:
+        from scipy.stats import norm
+        g = np.linspace(m.min() - 4 * extra_sd, m.max() + 4 * extra_sd, 300); k = w > 1e-9 * w.max()
+        cdf = (w[k][None, :] * norm.cdf((g[:, None] - m[k][None, :]) / extra_sd)).sum(1) / w[k].sum()
+        lo, hi = (float(v) for v in np.interp([0.05, 0.95], cdf, g))
+    out = dict(mPAP=mean, lo=lo, hi=hi, lo_ref=lo_ref, hi_ref=hi_ref, var=float((w * m ** 2).sum() - mean ** 2),
                pPH=float((w * (m >= 25)).sum()), pPH20=float((w * (m > 20)).sum()), pVasc=float((w * (R.Aeff.values >= 1)).sum()),
                PVR=float((w * R.PVR.values).sum()), lost=float((w * R.lost.values).sum()))
     if F is not None:
@@ -135,7 +157,7 @@ def load_clinical(path):
     P = pd.DataFrame({k: d[v] for k, v in COLS.items() if v in d.columns})
     for k in P.columns.difference(["pattern", "dx", "ID"]):
         P[k] = pd.to_numeric(P[k], errors="coerce")
-    P["PA_diam"] = P.PA_diam.where(P.PA_diam > 0); P["logBNP"] = np.log(P.BNP)
+    P["PA_diam"] = P.PA_diam.where(P.PA_diam > 0); P["logBNP"] = np.log(P.BNP.where(P.BNP > 0))      # 0 is not a measurement
     pat = P.pattern.astype(str).str.upper()
     P["group"] = np.where(pat.str.contains("NIU"), "UIP", np.where(pat.str.contains("NINE"), "NSIP", "other"))
     return P
@@ -175,6 +197,7 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
     rng = np.random.default_rng(seed); res, per = [], {}
     for name, use in sets.items():
         est = np.zeros((n_rep, len(V))); pph = np.zeros_like(est); lo = np.zeros_like(est); hi = np.zeros_like(est); plr = np.full_like(est, np.nan)
+        lor = np.zeros_like(est); hir = np.zeros_like(est); sdd = []
         cc = V[["FVC", "DLCO"] + use].notna().all(axis=1).values                 # complete cases, for the regression
         for r in range(n_rep):
             fold = rng.permutation(len(V)) % k
@@ -182,10 +205,13 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
                 tr, te = np.where(fold != f)[0], np.where(fold == f)[0]
                 M = fit_obs(V.iloc[tr]); prev = float(y[tr].mean())
                 PW = {g: severity_weights(Rg, V.mPAP.values[tr]) for g, Rg in R.items()} if prior == "severity" else None
+                # discrepancy between the reference and patients, from the training folds only
+                tr_s = [summarise(R[V.group.iloc[j]], posterior(R[V.group.iloc[j]], V.iloc[j], use, M, prev, PW[V.group.iloc[j]] if PW else None)) for j in tr]
+                sd_d = discrepancy_sd([s["mPAP"] for s in tr_s], [s["var"] for s in tr_s], V.mPAP.values[tr]); sdd.append(sd_d)
                 for j in te:
                     g = V.group.iloc[j]; Rj = R[g]                                  # reference of the patient's pattern
-                    s = summarise(Rj, posterior(Rj, V.iloc[j], use, M, prev, PW[g] if PW else None))
-                    est[r, j], pph[r, j], lo[r, j], hi[r, j] = s["mPAP"], s["pPH"], s["lo"], s["hi"]
+                    s = summarise(Rj, posterior(Rj, V.iloc[j], use, M, prev, PW[g] if PW else None), extra_sd=sd_d)
+                    est[r, j], pph[r, j], lo[r, j], hi[r, j], lor[r, j], hir[r, j] = s["mPAP"], s["pPH"], s["lo"], s["hi"], s["lo_ref"], s["hi_ref"]
                 trc = tr[cc[tr]]; tec = te[cc[te]]
                 if len(tec) and len(np.unique(y[trc])) == 2:
                     lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(V.iloc[trc][["FVC", "DLCO"] + use], y[trc])
@@ -196,6 +222,7 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
         auc_lr = [roc_auc_score(y[cc], plr[r][cc]) for r in range(n_rep)]
         res.append(dict(inputs=name, n=len(V), AUC_LuPNet=np.mean(auc), AUC_min=np.min(auc), AUC_max=np.max(auc),
                         MAE_mPAP=np.mean(np.abs(est - m)), bias=np.mean(est - m), coverage90=np.mean((m >= lo) & (m <= hi)),
+                        coverage90_reference_only=np.mean((m >= lor) & (m <= hir)), discrepancy_sd=np.mean(sdd), interval_width=np.mean(hi - lo),
                         n_complete=int(cc.sum()), AUC_LuPNet_complete=np.mean(auc_cc), AUC_logistic_complete=np.mean(auc_lr)))
         per[name] = pd.DataFrame(dict(ID=V.ID, group=V.group, mPAP=m, est=est.mean(0), lo=lo.mean(0), hi=hi.mean(0), pPH=pph.mean(0)))
     return pd.DataFrame(res), per, V
@@ -237,7 +264,10 @@ if __name__ == "__main__":
         g = row.group; F = FP.get(g, FP["other"])[0]; rest = V.drop(index=j)          # models and prior without this patient
         Mj = fit_obs(rest); prevj = float((rest.mPAP >= 25).mean())
         pw = severity_weights(RP[g], rest.mPAP.values) if a.prior == "severity" else None
-        s = summarise(RP[g], posterior(RP[g], row, OPTIONAL, Mj, prevj, pw), F)
+        PWr = {q: severity_weights(RP[q], rest.mPAP.values) for q in RP} if a.prior == "severity" else None
+        rs = [summarise(RP[x.group], posterior(RP[x.group], x, OPTIONAL, Mj, prevj, PWr[x.group] if PWr else None)) for _, x in rest.iterrows()]
+        sd_d = discrepancy_sd([q["mPAP"] for q in rs], [q["var"] for q in rs], rest.mPAP.values)
+        s = summarise(RP[g], posterior(RP[g], row, OPTIONAL, Mj, prevj, pw), F, extra_sd=sd_d)
         rep.append(dict(ID=row.ID, group=g, FVC=row.FVC, DLCO=row.DLCO, mPAP_RHC=row.mPAP, PVR_RHC=row.PVR, **s))
     pd.DataFrame(rep).round(2).to_csv(os.path.join(OUT, f"TableS24_individual_report{suf}.tsv"), sep="\t", index=False)
     for name, df in per.items():

@@ -49,7 +49,7 @@ These seven numbers were fitted with five vasculopathy parameters. Not fitted: t
 | Inside the scar only | 1 of 7 | −0.19 | 0% | 0% | 0% |
 | Patients | | ≈ 0 | 46% | ≈ 9% | |
 
-A lesion confined to the scar produces no PH in 200 simulated cases (blood bypasses the scar). A lesion that spreads from the scar produces PH that follows lung function and triples severe PH in advanced disease. A minor share of the lesion can therefore be a local consequence of fibrosis; the rest sits in preserved lung and is not proportional to the extent of fibrosis.
+A lesion confined to the scar produces no mPAP ≥ 25 mmHg in 200 simulated cases (highest 23.9 mmHg; blood bypasses the scar). With the 2022 definition (mPAP > 20 mmHg) 51 of the 200 exceed the threshold, 41 of the 140 with the lesion and 10 of the 60 without it; in 26 cases simulated again with the same fibrosis and no lesion, the scar-only lesion adds a median of 0.14 mmHg (0.02 to 2.24) and moves one case across 20 mmHg. The percentages of this table are for mPAP ≥ 25 mmHg. A lesion that spreads from the scar produces PH that follows lung function and triples severe PH in advanced disease. A minor share of the lesion can therefore be a local consequence of fibrosis; the rest sits in preserved lung and is not proportional to the extent of fibrosis.
 
 **4. The same holds for the UIP and the fibrotic NSIP pattern, and at altitude.** With a subpleural, basal, honeycombing pattern (UIP) or a homogeneous one without honeycombing (NSIP), PH in mild-to-moderate disease is 17% in both and the pressure of a given lesion differs by 1 mmHg or less. At the barometric pressure of Mexico City (585 mmHg) pressures change by less than 1 mmHg; blood gases do change.
 

@@ -244,7 +244,7 @@ def run(p: Params, snapshots=(0.1, 0.3, 0.5), do_exercise=True, verbose=False):
         t += dt
         if p.vasc_A > 0:
             if p.vasc_mode == "fibrosis":      # alternative: lesion proportional to the extent of fibrosis
-                sv = p.vasc_A * (1.0 - rows[-1]["healthy"]) / 0.5
+                sv = p.vasc_A * (1.0 - float(np.mean(L.state == 0))) / 0.5      # extent after this step (before 0.4.1: of the step before)
             else:
                 sv = p.vasc_A * (1.0 - np.exp(-(t * p.years_per_unit + p.t_vasc0) / p.vasc_tau))
             apply_lesion(L, sv)                # diffuse by default: identical to the manuscript cohorts

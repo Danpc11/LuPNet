@@ -7,7 +7,7 @@ Cohorts written before 0.4.0 do not store their generating parameters or the cod
 command, and `written_with` is "not recorded" for them. `reproduced_with` is the version with which every case was
 simulated again and found identical (src/verify_cohorts.py, data/cohorts_verification.tsv).
 """
-import argparse, hashlib, os, sys
+import argparse, hashlib, os, re, sys
 import pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lupnet
@@ -30,6 +30,31 @@ SPEC = {  # tag: arguments
 }
 
 
+# Cohorts that scripts/cohorts_local.sh can generate and that are not shipped: they may sit in results/ph_cohorts/ without
+# being in the manifest. They enter SPEC, and the manifest, when they are added to the repository.
+_VOL, _RV = " --geometry anatomical", " --edv_max 152"
+_SEV = "--n 120 --seed 8000 --pseed 50000 --lo 0.15 --hi 0.85 --p_vasc 1.0 --a_med 15 --a_sig 0.6 --edv_max 152"
+LOCAL = {
+    "big2_vol": BIG + _VOL, "adv2_vol": ADV + _VOL, "big2_scar_vol": BIG + _VOL + " --where scar",
+    "big2_field_vol": BIG + _VOL + " --where field --a_scale 5.8", "adv2_field_vol": ADV + _VOL + " --where field --a_scale 5.8",
+    "big2_mix50_vol": BIG + _VOL + " --where mixed --mix 0.25 --a_scale 2.0", "adv2_mix50_vol": ADV + _VOL + " --where mixed --mix 0.25 --a_scale 2.0",
+    "big2_rv": BIG + _RV, "adv2_rv": ADV + _RV, "big2_uip_rv": BIG + " --pattern uip" + _RV, "adv2_uip_rv": ADV + " --pattern uip" + _RV,
+    "big2_nsip_rv": BIG + " --pattern nsip" + _RV, "adv2_nsip_rv": ADV + " --pattern nsip" + _RV,
+    "big2_nolesion": BIG + " --p_vasc 0",
+    "sev2": _SEV, "sev2_uip": _SEV + " --pattern uip", "sev2_nsip": _SEV + " --pattern nsip",
+}
+
+
+def is_local(tag):
+    """A cohort that a script generates and the repository does not ship (pattern cohorts at another altitude included)."""
+    return tag in LOCAL or re.fullmatch(r"(big2|adv2)_(uip|nsip)_pb\d+(\.\d+)?", tag) is not None
+
+
+def packed():
+    """Tags of the packed cohorts in results/ph_cohorts/."""
+    return {f[:-7] for f in os.listdir(F) if f.endswith(".tsv.gz")}
+
+
 def md5(path):
     return hashlib.md5(open(path, "rb").read()).hexdigest()
 
@@ -50,10 +75,11 @@ def build():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--check", action="store_true"); a = ap.parse_args()
     if a.check:
-        M = pd.read_csv(OUT, sep="\t"); bad = [r.cohort for r in M.itertuples() if md5(os.path.join(F, r.cohort + ".tsv.gz")) != r.md5]
-        extra = sorted(set(f[:-7] for f in os.listdir(F) if f.endswith(".tsv.gz")) - set(M.cohort))
-        if bad or extra:
-            raise SystemExit(f"cohorts that differ from the manifest: {bad}; cohorts not in the manifest: {extra}")
-        print(f"{len(M)} cohorts match data/cohorts_manifest.tsv")
+        M = pd.read_csv(OUT, sep="\t"); bad = [r.cohort for r in M.itertuples() if os.path.exists(os.path.join(F, r.cohort + ".tsv.gz")) and md5(os.path.join(F, r.cohort + ".tsv.gz")) != r.md5]
+        missing = sorted(set(M.cohort) - packed()); local = sorted(t for t in packed() - set(M.cohort) if is_local(t))
+        extra = sorted(t for t in packed() - set(M.cohort) if not is_local(t))
+        if bad or extra or missing:
+            raise SystemExit(f"cohorts that differ from the manifest: {bad}; missing: {missing}; cohorts that no script generates: {extra}")
+        print(f"{len(M)} cohorts match data/cohorts_manifest.tsv" + (f"; generated here and not shipped: {', '.join(local)}" if local else ""))
     else:
         build().to_csv(OUT, sep="\t", index=False); print(OUT, "written")

@@ -75,8 +75,10 @@ for tag in ("big2", "adv2"):
         ae = effective_lesion(d)
         for k, x in s_.iterrows():
             aeff = float(ae[k])
+            # PH is classified on the simulated pressure, not on its rounded value; the last number gives every case one vote
             ref.append([round(float(100 * x.FVC / r0.FVC), 1), round(float(100 * x.DLCO / r0.DLCO), 1), round(float(x.mPAP), 1),
-                        round(float(150 - x.PaCO2 / 0.8 - x.PaO2), 1), int(aeff >= 1.0), round(float(100 * x.SaO2), 1)])
+                        round(float(150 - x.PaCO2 / 0.8 - x.PaO2), 1), int(aeff >= 1.0), round(float(100 * x.SaO2), 1),
+                        int(x.mPAP >= 25), round(25.0 / len(s_), 3)])
 out["reference"] = ref
 out["reference_sd"] = dict(FVC=5.0, DLCO=5.0, sPAP=8.0, AaDO2=6.0, SpO2=2.0)
 json.dump(out, open(os.path.join(ROOT, "results", "ph_calculator.json"), "w"), indent=1)

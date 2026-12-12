@@ -10,6 +10,8 @@
 #   WHAT=location bash scripts/cohorts_local.sh         # where the lesion sits: scar only, field, half field (big2 and adv2)
 #   WHAT=3d bash scripts/cohorts_local.sh               # the manuscript and lesion-location cohorts in the 3D lung
 #   WHAT=rv bash scripts/cohorts_local.sh               # the manuscript and pattern cohorts with the ventricle calibrated to patients (EDV_max 152 mL)
+#   WHAT=mechanism bash scripts/cohorts_local.sh        # altF and altF_cdmx: lesion proportional to the extent of fibrosis
+#   WHAT=paired bash scripts/cohorts_local.sh           # the calibrated cohort without any lesion: same fibrosis, for paired comparisons
 #   WHAT=severe bash scripts/cohorts_local.sh           # severe lesions only, by pattern: reference visits of 45 to 65 mmHg for the individual estimate
 #   WHAT=sensitivity bash scripts/cohorts_local.sh      # tau1.0, tau3.0, pv0.50, pv0.85, then table S17 and figure S2
 #   WHAT=flow bash scripts/cohorts_local.sh             # pressure-flow response of 70 cases, then table S16 and Figure 6
@@ -79,6 +81,13 @@ if [ "$WHAT" = rv ]; then                     # right-ventricular output falls a
     SPECS+="big2_nsip_rv"$'\t'"200"$'\t'"$BIG --pattern nsip --edv_max 152"$'\n'
     SPECS+="adv2_nsip_rv"$'\t'"60"$'\t'"$ADV --pattern nsip --edv_max 152"$'\n'
 fi
+if [ "$WHAT" = mechanism ]; then
+    SPECS+="altF"$'\t'"100"$'\t'"$ALT"$'\n'
+    SPECS+="altF_cdmx"$'\t'"100"$'\t'"$ALT --PB 585"$'\n'
+fi
+if [ "$WHAT" = paired ]; then                 # same seeds as big2, so every case has the fibrosis of its pair
+    SPECS+="big2_nolesion"$'\t'"200"$'\t'"$BIG --p_vasc 0"$'\n'
+fi
 if [ "$WHAT" = severe ]; then                 # every case has a lesion, median severity 15 (1.5 in the manuscript cohorts); ventricle as in WHAT=rv
     SEV="--n 120 --seed 8000 --pseed 50000 --lo 0.15 --hi 0.85 --p_vasc 1.0 --a_med 15 --a_sig 0.6 --edv_max 152"
     SPECS+="sev2"$'\t'"120"$'\t'"$SEV"$'\n'
@@ -100,7 +109,7 @@ if [ "$WHAT" = tree ] || [ "$WHAT" = paper ]; then
     nt=12; [ "$LIMIT" -gt 0 ] && [ "$LIMIT" -lt "$nt" ] && nt=$LIMIT
     for i in $(seq 0 $((nt - 1))); do printf '%s src/tree_size.py run --n 12 --i0 %d --i1 %d\n' "$PY" "$i" "$((i + 1))" >> "$EXTRA"; done
 fi
-[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, severe, sensitivity, flow, tree or paper" >&2; exit 1; }
+[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, mechanism, paired, severe, sensitivity, flow, tree or paper" >&2; exit 1; }
 
 TASKS=$(mktemp); trap 'rm -f "$TASKS" "$EXTRA"' EXIT
 cat "$EXTRA" >> "$TASKS"
@@ -114,6 +123,10 @@ done <<< "$SPECS"
 
 echo "$(wc -l < "$TASKS" | tr -d ' ') cases on $JOBS workers"
 xargs -P "$JOBS" -I CMD bash -c 'CMD' < "$TASKS" > logs/cohorts_local.out 2>&1 || true
+if grep -q "was written with other parameters" logs/cohorts_local.out; then        # a resumed cohort must not mix experiments
+    grep "was written with other parameters" logs/cohorts_local.out | head -5 >&2
+    echo "nothing was packed: cases already in results/ph_cohorts/ come from other parameters" >&2; exit 1
+fi
 
 status=0
 while IFS=$'\t' read -r tag n args; do

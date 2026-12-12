@@ -70,6 +70,22 @@ def draws(n, seed, lo, hi, p_vasc, a_med, a_sig):
     return stop, A, t0, ypu
 
 
+STORED = ("tau", "cap", "p_vasc", "a_med", "a_sig", "seed", "pseed", "lo", "hi", "vmode", "n", "t_max", "G", "PB", "pattern", "where", "mix", "a_scale",
+          "geometry", "EDV_max")       # parameters written with every case
+
+
+def other_parameters(f, want):
+    """Parameters of an existing case file that differ from those asked for now (only those the file stores)."""
+    row = pd.read_csv(f, sep="\t", nrows=1).iloc[0]; diff = []
+    for k, v in want.items():
+        if k not in row.index or pd.isna(row[k]):
+            continue
+        same = np.isclose(float(row[k]), float(v), rtol=1e-9, atol=1e-12) if isinstance(v, (int, float, np.integer, np.floating)) and not isinstance(v, bool) else str(row[k]) == str(v)
+        if not same:
+            diff.append(f"{k}: file {row[k]}, asked {v}")
+    return diff
+
+
 def cmd_run(a):
     os.makedirs(OUT, exist_ok=True)
     # The draws depend only on --n and --seed, so a shard computes exactly the cases the
@@ -79,6 +95,12 @@ def cmd_run(a):
     for i in range(max(a.i0, 0), i1):
         f = os.path.join(OUT, f"{a.tag}_{i:03d}.tsv")
         if os.path.exists(f):
+            # resuming: the case is kept only if it was written with the parameters asked for now
+            want = {k: getattr(a, k) for k in STORED if hasattr(a, k)}
+            want["EDV_max"] = a.edv_max if a.edv_max is not None else json.load(open(BASE)).get("EDV_max", Params().EDV_max)
+            diff = other_parameters(f, want)
+            if diff:
+                sys.exit(f"{f} was written with other parameters ({'; '.join(diff)}). Use another --tag or remove the files of this cohort.")
             continue
         p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry, a.edv_max)
         t = time.time(); rows, _, _ = run(p, do_exercise=False)

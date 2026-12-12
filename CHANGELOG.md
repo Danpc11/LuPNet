@@ -9,6 +9,8 @@ Table numbers are those of the online supplement.
 - `ph_cohort.py run --geometry {symmetric,anatomical}`; `scripts/cohorts_local.sh` with `WHAT=3d`.
 - `ph_cohort.py run --edv_max`: dilation ceiling of the right ventricle (180 mL in the manuscript cohorts; with 152 mL output falls above an mPAP of 40 mmHg, as in 47 catheterised patients). `scripts/cohorts_local.sh` with `WHAT=rv`. `LUPNET_COHORTS` sets the folder the cases are written to and read from.
 - Severe-lesion cohorts for the reference of the individual estimate (`WHAT=severe`: `sev2`, `sev2_uip`, `sev2_nsip`; every case with a lesion, median severity 15); `noninvasive_tool.py --severe` adds them, with the severity prior only. In 43 patients the estimate does not improve with them.
+- `cohort_manifest.py`: the cohorts that `scripts/cohorts_local.sh` generates and the repository does not ship (`LOCAL`) may sit in `results/ph_cohorts/`; the check and the test fail only on a changed or missing shipped cohort, or on one that no script generates.
+- Third external review (docs/AUDIT.md, 36 to 38): lesion of `vmode="fibrosis"` follows the extent of fibrosis of the same step; `effective_lesion` is 0 at the baseline row; resuming a cohort stops on a case written with other parameters; the web calculator clears its outputs without valid FVC and DLCO, rejects values out of range and classifies PH before rounding; a BNP of 0 is a missing value; every simulated case has one vote in the reference; the 90% interval of the individual estimate includes the model-to-patient discrepancy. `WHAT=paired` generates `big2_nolesion`.
 
 ## 0.4.0 (2026-11)
 

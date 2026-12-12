@@ -40,8 +40,8 @@ for name, use in (("FVC + DLCO", ()), ("+ SpO2", ("SpO2",)), ("+ A-a gradient", 
         col = dict(sPAP=sp[ref], AaDO2=R[ref, 3], SpO2=R[ref, 5])
         for u in use:
             ll += -0.5 * ((col[u] - obs[u]) / SDs[u]) ** 2
-        w = np.exp(ll - ll.max()); w /= w.sum()
-        P.append((w * (R[ref, 2] >= 25)).sum()); V.append((w * R[ref, 4]).sum()); M.append((w * R[ref, 2]).sum())
-        T.append(R[k, 2] >= 25); Tv.append(R[k, 4]); Tm.append(R[k, 2])
+        w = np.exp(ll - ll.max()) * R[ref, 7]; w /= w.sum()            # as the page: one vote per simulated case
+        P.append((w * R[ref, 6]).sum()); V.append((w * R[ref, 4]).sum()); M.append((w * R[ref, 2]).sum())      # PH as classified before rounding
+        T.append(R[k, 6]); Tv.append(R[k, 4]); Tm.append(R[k, 2])
     print(f"{name:28s} AUC PH {roc_auc_score(T, P):.2f} | AUC relevant vasculopathy {roc_auc_score(Tv, V):.2f} | "
           f"mean error mPAP {np.mean(np.abs(np.array(M) - np.array(Tm))):.1f} mmHg")

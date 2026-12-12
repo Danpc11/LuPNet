@@ -41,10 +41,23 @@ def lesion_tau(d):
 
 
 def effective_lesion(d, years=None):
-    """Severity of the lesion in place along a run: A x a_scale x (1 - exp(-(years + t0) / tau)); 0 without lesion."""
+    """Severity of the lesion in place along a run: A x a_scale x (1 - exp(-(years + t0) / tau)); 0 without lesion.
+    With vmode "fibrosis" (stored from 0.4.0 on): A x a_scale x (1 - healthy) / 0.5. The first row of a run is the
+    baseline, simulated before any lesion is applied: its severity is 0 (given `years`, the formula is evaluated as is)."""
     A = applied_severity(d); t0 = float(d.t_vasc0.iloc[0]) if "t_vasc0" in d else 0.0
     y = d.years.to_numpy() if years is None else years
-    return A * (1.0 - np.exp(-(y + t0) / lesion_tau(d))) if A > 0 else np.zeros(np.shape(y))
+    if A <= 0:
+        return np.zeros(np.shape(y))
+    if years is not None:
+        return A * (1.0 - np.exp(-(y + t0) / lesion_tau(d)))
+    if "vmode" in d and str(d["vmode"].iloc[0]) == "fibrosis":
+        e = A * (1.0 - d.healthy.to_numpy(dtype=float)) / 0.5
+    else:
+        e = A * (1.0 - np.exp(-(y + t0) / lesion_tau(d)))
+    e = np.array(e, dtype=float)
+    if len(e) and float(d.years.iloc[0]) == 0.0:
+        e[0] = 0.0
+    return e
 
 
 def viable(d):
