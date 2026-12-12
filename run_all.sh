@@ -27,6 +27,8 @@ python3 src/make_figures_story.py             # Figure1-6 of the article (add --
 python3 src/manuscript_numbers.py            # numbers quoted in the text and table S11
 python3 src/lesion_location.py                # tables S25-S26: where the lesion sits (add --clinical FILE for the patients row)
 # python3 src/noninvasive_tool.py --clinical FILE   # tables S22-S24: individual estimate; needs the clinical file, not in the repository
+python3 src/parameter_uncertainty.py          # tables S27-S28: uncertainty and identifiability of the lesion parameters, by weighting the simulated cases
+python3 src/paired_lesion.py                  # table S29: pressure added by the lesion, every case against its pair without lesion (data/paired_lesion.tsv)
 python3 src/audit_extra.py                    # tables S18-S21: pressure decomposition, aged baseline, lesion saturation, phenotype robustness
 python3 src/fit_calculator.py                 # data/virtual_ph_cohort.tsv and results/ph_calculator.json
 python3 src/validate_calculator.py            # calculator validation on held-out simulated cases; data/calculator_validation.tsv

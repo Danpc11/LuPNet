@@ -15,7 +15,7 @@ import numpy as np, pandas as pd
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); FIG = os.path.join(ROOT, "results", "figures")
 OUT = os.path.join(ROOT, "data", "table_checksums.tsv"); REF = os.path.join(ROOT, "data", "reference_tables")
 SKIP = ("TableS22", "TableS23", "TableS24")
-NUMERIC = ("TableS13", "TableS14", "TableS15")          # emulator tables: compared with a tolerance
+NUMERIC = ("TableS13", "TableS14", "TableS15", "TableS27", "TableS28")   # emulator and weighted-bootstrap tables: compared with a tolerance
 ABS_TOL, REL_TOL = 0.02, 0.03                           # 0.02 in an AUC; 3% in an error in mmHg
 
 

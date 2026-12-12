@@ -59,7 +59,7 @@ def test_partial_verification_does_not_replace_the_record(tmp_path, monkeypatch)
 def test_table_record(tmp_path):
     import table_checksums as tc
     R = pd.read_csv(tc.OUT, sep="\t")
-    assert len(R) == 24 and set(R.table[R["how"] == "numeric"]) == set(os.listdir(tc.REF))
+    assert len(R) == 27 and set(R.table[R["how"] == "numeric"]) == set(os.listdir(tc.REF))
     ref = os.path.join(tc.REF, "TableS13_detection.tsv"); D = pd.read_csv(ref, sep="\t")
     num = [c for c in D.columns if pd.api.types.is_numeric_dtype(D[c])]
     a = D.copy(); a[num[-1]] = a[num[-1]] + 0.005; a.to_csv(tmp_path / "a.tsv", sep="\t", index=False)
@@ -114,3 +114,43 @@ def test_a_cohort_verified_in_full_updates_its_row(tmp_path, monkeypatch):
     row("y", 0, 0.0, "another-file").to_csv(tmp_path / "work" / "y__000.tsv", sep="\t", index=False)
     verify_cohorts.cmd_summary(None); R = pd.read_csv(rec, sep="\t").set_index("cohort")
     assert R.loc["x", "identical"] == 1 and R.loc["x", "max_rel_diff"] == 0.5 and R.loc["y", "identical"] == 3
+
+
+def test_verifier_does_not_take_a_missing_value_for_a_match(tmp_path, monkeypatch):
+    import verify_cohorts as vc
+    a = pd.DataFrame(dict(Q=[5.0, 4.0, 4.0], mPAP=[14.0, 20.0, np.nan], death=["", "", "x"]))
+    assert vc.compare(a, a.copy())[0] == 0.0
+    b = a.copy(); b.loc[1, "Q"] = np.nan; assert vc.compare(a, b)[:2] == (float("inf"), "Q") and vc.compare(b, a)[0] == float("inf")
+    c = a.copy(); c.loc[2, "death"] = ""; assert vc.compare(a, c)[:2] == (float("inf"), "death")
+    d = a.copy(); d.loc[0, "Q"] = 5.0 + 1e-3; assert 1e-4 < vc.compare(a, d)[0] < 1e-3 and vc.compare(a, a.iloc[:2])[1] == "visits"
+    # a result obtained against another version of the cohort file does not stop the case from being simulated again
+    monkeypatch.setattr(vc, "WORK", str(tmp_path)); monkeypatch.setattr(vc, "F", str(tmp_path)); (tmp_path / "x.tsv.gz").write_bytes(b"now")
+    pd.DataFrame([dict(cohort="x", case=0, max_rel_diff=0.0, stored_md5="old")]).to_csv(tmp_path / "x__000.tsv", sep="\t", index=False)
+    called = []; monkeypatch.setattr(vc, "simulate", lambda *k: called.append(k) or a.copy()); monkeypatch.setattr(vc, "cases", lambda *k: iter([(0, a)]))
+    vc.one(("x", "cmd", 0)); assert len(called) == 1 and pd.read_csv(tmp_path / "x__000.tsv", sep="\t").stored_md5.iloc[0] == vc.packed_md5("x")
+    vc.one(("x", "cmd", 0)); assert len(called) == 1
+
+
+def test_identical_configurations_give_identical_scores():
+    """Every set of inputs is scored on the same partitions; a file without wedge pressure or resistance still runs."""
+    import noninvasive_tool as nt
+    rng = np.random.default_rng(0); n = 30
+    R = pd.DataFrame(dict(case=[f"c{i}" for i in range(200)], lost=0.3, Aeff=rng.uniform(0, 5, 200), mPAP=rng.uniform(15, 45, 200), PVR=3.0, tag="big2"))
+    R["FVC"] = 80 - 0.5 * R.mPAP + rng.normal(0, 5, 200); R["DLCO"] = 80 - 1.2 * R.mPAP + rng.normal(0, 5, 200); R["cw"] = 1.0
+    m = rng.uniform(15, 45, n)
+    P = pd.DataFrame(dict(ID=range(n), group="other", mPAP=m, FVC=80 - 0.5 * m + rng.normal(0, 6, n), DLCO=80 - 1.2 * m + rng.normal(0, 6, n), sPAP_echo=30 + m + rng.normal(0, 8, n),
+                          PA_diam=np.nan, logBNP=np.nan, RV_FAC=np.nan, RA_area=np.nan))
+    S, per, _ = nt.cross_validate(P, {"other": R}, {"a": [], "b": [], "c": ["sPAP_echo"]}, n_rep=2, prior="severity")
+    assert S.AUC_LuPNet[0] == S.AUC_LuPNet[1] and S.MAE_mPAP[0] == S.MAE_mPAP[1] and np.isnan(S.AUC_precapillary_25[0]) and S.n_haemodynamics[0] == 0
+    C = nt.compare_inputs(per, reference="a").set_index("inputs")
+    assert C.loc["b", "dAUC"] == 0.0 and C.loc["b", "P_AUC"] == 1.0 and C.loc["b", "dAUC_lo"] == C.loc["b", "dAUC_hi"] == 0.0 and np.isfinite(C.loc["c", "dAUC"])
+
+
+def test_weights_of_the_simulated_design_are_one():
+    """Re-weighting the cases to the parameters they were simulated with changes nothing, and a cohort without lesion
+    weights only the cases without lesion."""
+    import numpy as np, parameter_uncertainty as pu
+    A = np.array([0.0, 0.3, 1.5, 6.0, 0.0])
+    assert np.allclose(pu.weights(A, pu.THETA0), 1.0)
+    w = pu.weights(A, (0.5, pu.THETA0[1], pu.THETA0[2]))
+    assert np.allclose(w[A == 0], 0.5 / 0.3) and np.allclose(w[A > 0], 0.5 / 0.7)

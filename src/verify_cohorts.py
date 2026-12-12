@@ -49,19 +49,45 @@ def packed_md5(tag):
     return hashlib.md5(open(f, "rb").read()).hexdigest() if os.path.exists(f) else ""
 
 
+def difference(x, y):
+    """Largest relative difference between two numeric columns. A value on one side and none on the other (NaN), or an
+    infinite value that the other side does not share, is a difference (inf), never a match."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    same = (np.isnan(x) & np.isnan(y)) | (x == y)                    # both missing, or equal (covers equal infinities)
+    if same.all():
+        return 0.0
+    if (~np.isfinite(x[~same])).any() or (~np.isfinite(y[~same])).any():
+        return float("inf")
+    return float(np.max(np.abs(x[~same] - y[~same]) / np.maximum(1.0, np.abs(x[~same]))))
+
+
+def compare(stored, new):
+    """(largest difference, column) over every column the two runs share; text columns must be equal."""
+    if len(stored) != len(new):
+        return float("inf"), "visits", 0
+    worst, wcol = 0.0, ""; cols = [c for c in stored.columns if c in new.columns]
+    for c in cols:
+        if pd.api.types.is_numeric_dtype(stored[c]) and pd.api.types.is_numeric_dtype(new[c]):
+            d = difference(stored[c].to_numpy(float), new[c].to_numpy(float))
+        else:
+            d = 0.0 if stored[c].fillna("").astype(str).tolist() == new[c].fillna("").astype(str).tolist() else float("inf")
+        if not d <= worst:
+            worst, wcol = d, c
+    return worst, wcol, len(cols)
+
+
 def one(task):
     tag, command, i = task; f = os.path.join(WORK, f"{tag}__{i:03d}.tsv")
     if os.path.exists(f):
-        return
+        # a result is kept only if it was obtained against the cohort file as it is now; otherwise the case is simulated again
+        try:
+            old = pd.read_csv(f, sep="\t")
+            if "stored_md5" in old and str(old.stored_md5.iloc[0]) == packed_md5(tag):
+                return
+        except Exception:
+            pass
     stored = {k: d for k, d in cases(F, tag)}[i]; new = simulate(tag, command, i)
-    cols = [c for c in stored.columns if c in new.columns and pd.api.types.is_numeric_dtype(stored[c]) and pd.api.types.is_numeric_dtype(new[c])]
-    same_len = len(stored) == len(new); worst, wcol = (np.inf, "visits") if not same_len else (0.0, "")
-    if same_len:
-        for c in cols:
-            x, y = stored[c].to_numpy(float), new[c].to_numpy(float); ok = ~(np.isnan(x) & np.isnan(y))
-            d = float(np.nanmax(np.abs(x[ok] - y[ok]) / np.maximum(1.0, np.abs(x[ok])))) if ok.any() else 0.0
-            if not d <= worst:
-                worst, wcol = d, c
+    worst, wcol, ncol = compare(stored, new); cols = range(ncol)
     r = dict(cohort=tag, case=i, visits_stored=len(stored), visits_new=len(new), columns=len(cols), max_rel_diff=worst, column=wcol,
              mPAP_stored=float(stored.mPAP.iloc[-1]), mPAP_new=float(new.mPAP.iloc[-1]), stored_md5=packed_md5(tag))
     tmp = f + f".tmp{os.getpid()}"; pd.DataFrame([r]).to_csv(tmp, sep="\t", index=False); os.replace(tmp, f)

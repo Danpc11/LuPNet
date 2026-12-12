@@ -1,0 +1,14 @@
+parameter	calibrated	median	lo95	hi95	prior_lo	prior_hi	share_of_prior_range
+p_vasc	0.7	0.824	0.566	0.943	0.4	0.95	0.684
+a_med	1.5	1.18	0.734	2.264	0.7	3.5	0.547
+a_sig	1.1	1.218	0.735	1.475	0.7	1.5	0.925
+correlation p_vasc, a_med		-0.866					
+correlation p_vasc, a_sig		0.731					
+correlation a_med, a_sig		-0.707					
+chi2 of the calibrated set (7 benchmarks)		5.817					
+lowest chi2 in the prior		3.027					
+share of the prior with the 7 benchmarks inside (%)		16.317					
+effective draws of the posterior		669.275					
+share of the evidence, time constant 1 y (%)		33.371					
+share of the evidence, time constant 2 y (%)		35.085					
+share of the evidence, time constant 3 y (%)		31.544					

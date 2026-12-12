@@ -203,12 +203,13 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
     from sklearn.pipeline import make_pipeline
     V = P.dropna(subset=["FVC", "DLCO", "mPAP"]).reset_index(drop=True); y = (V.mPAP >= 25).values
     rng = np.random.default_rng(seed); res, per = [], {}
+    FOLDS = [rng.permutation(len(V)) % k for _ in range(n_rep)]          # the same partitions for every set of inputs: comparisons are paired
     for name, use in sets.items():
         est = np.zeros((n_rep, len(V))); pph = np.zeros_like(est); lo = np.zeros_like(est); hi = np.zeros_like(est); plr = np.full_like(est, np.nan)
         lor = np.zeros_like(est); hir = np.zeros_like(est); sdd = []; pph20 = np.zeros_like(est); pphr = np.zeros_like(est)
         cc = V[["FVC", "DLCO"] + use].notna().all(axis=1).values                 # complete cases, for the regression
         for r in range(n_rep):
-            fold = rng.permutation(len(V)) % k
+            fold = FOLDS[r]
             for f in range(k):
                 tr, te = np.where(fold != f)[0], np.where(fold == f)[0]
                 M = fit_obs(V.iloc[tr]); prev = float(y[tr].mean())
@@ -230,8 +231,10 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
         auc_cc = [roc_auc_score(y[cc], pph[r][cc]) for r in range(n_rep)]
         auc_lr = [roc_auc_score(y[cc], plr[r][cc]) for r in range(n_rep)]
         # pre-capillary PH needs the wedge pressure and the resistance in the reference outcome (patients who have both)
-        hemo = (V.PAWP.notna() & V.PVR.notna()).values if {"PAWP", "PVR"} <= set(V.columns) else np.zeros(len(V), bool)
-        pre25 = ((V.mPAP >= 25) & (V.PAWP <= 15) & (V.PVR > 3)).values; pre20 = ((V.mPAP > 20) & (V.PAWP <= 15) & (V.PVR > 2)).values
+        nan = pd.Series(np.nan, index=V.index)                             # a file without wedge pressure or resistance has no such outcome
+        wedge, pvr = (V["PAWP"] if "PAWP" in V else nan), (V["PVR"] if "PVR" in V else nan)
+        hemo = (wedge.notna() & pvr.notna()).values
+        pre25 = ((V.mPAP >= 25) & (wedge <= 15) & (pvr > 3)).values; pre20 = ((V.mPAP > 20) & (wedge <= 15) & (pvr > 2)).values
         def auc_of(y_, score):
             ok = hemo & np.isfinite(score[0]); two = ok.any() and 0 < y_[ok].sum() < ok.sum()
             return float(np.mean([roc_auc_score(y_[ok], sc[ok]) for sc in score])) if two else np.nan
@@ -244,6 +247,24 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
                         n_complete=int(cc.sum()), AUC_LuPNet_complete=np.mean(auc_cc), AUC_logistic_complete=np.mean(auc_lr)))
         per[name] = pd.DataFrame(dict(ID=V.ID, group=V.group, mPAP=m, est=est.mean(0), lo=lo.mean(0), hi=hi.mean(0), pPH=pph.mean(0)))
     return pd.DataFrame(res), per, V
+
+
+def compare_inputs(per, reference="FVC + DLCO", n_boot=2000, seed=0):
+    """Paired comparison of every set of inputs with the reference set: same patients, same partitions. Difference in
+    area under the ROC curve (mPAP >= 25) and in absolute error of mPAP, with 95% intervals and two-sided P from a
+    bootstrap of patients. Two identical configurations give a difference of exactly 0."""
+    from sklearn.metrics import roc_auc_score
+    A = per[reference]; y = (A.mPAP.values >= 25).astype(int); m = A.mPAP.values; rng = np.random.default_rng(seed); rows = []
+    idx = [i for i in (rng.integers(0, len(y), len(y)) for _ in range(n_boot)) if 0 < y[i].sum() < len(i)]
+    for name, B in per.items():
+        if name == reference:
+            continue
+        d_auc = roc_auc_score(y, B.pPH.values) - roc_auc_score(y, A.pPH.values); ea, eb = np.abs(A.est.values - m), np.abs(B.est.values - m)
+        ba = np.array([roc_auc_score(y[i], B.pPH.values[i]) - roc_auc_score(y[i], A.pPH.values[i]) for i in idx]); bm = np.array([np.mean(eb[i] - ea[i]) for i in idx])
+        pv = lambda b: 1.0 if np.all(b == 0) else float(min(1.0, 2 * min(np.mean(b <= 0), np.mean(b >= 0))))
+        rows.append(dict(inputs=name, against=reference, n=len(y), dAUC=d_auc, dAUC_lo=np.percentile(ba, 2.5), dAUC_hi=np.percentile(ba, 97.5), P_AUC=pv(ba),
+                         dMAE=float(np.mean(eb - ea)), dMAE_lo=np.percentile(bm, 2.5), dMAE_hi=np.percentile(bm, 97.5), P_MAE=pv(bm)))
+    return pd.DataFrame(rows)
 
 
 SETS = {"FVC + DLCO": [], "+ echo sPAP": ["sPAP_echo"], "+ PA diameter": ["PA_diam"], "+ BNP": ["logBNP"], "+ RV FAC": ["RV_FAC"],
@@ -275,6 +296,8 @@ if __name__ == "__main__":
         print("synthetic clinical file: outputs go to results/synthetic/ and are not results")
     S, per, V = cross_validate(P, RP, SETS, n_rep=a.reps, prior=a.prior)
     S.round(3).to_csv(os.path.join(OUT, f"TableS22_noninvasive_tool_cv{suf}.tsv"), sep="\t", index=False); print(S.round(2).to_string(index=False))
+    CMP = compare_inputs(per); CMP.round(3).to_csv(os.path.join(OUT, f"TableS22_paired_comparison{suf}.tsv"), sep="\t", index=False)
+    print("paired comparison with FVC + DLCO (same patients and partitions):"); print(CMP.round(3).to_string(index=False))
     M = fit_obs(V)
     pd.DataFrame([dict(input=k, intercept=v[0], slope_per_mmHg=v[1], sd=v[2]) for k, v in M.items()]).round(3).to_csv(os.path.join(OUT, "TableS23_measurement_models.tsv"), sep="\t", index=False)
     rep = []

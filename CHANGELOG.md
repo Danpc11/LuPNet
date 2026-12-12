@@ -13,6 +13,9 @@ Table numbers are those of the online supplement.
 - Third external review (docs/AUDIT.md, 36 to 38): lesion of `vmode="fibrosis"` follows the extent of fibrosis of the same step; `effective_lesion` is 0 at the baseline row; resuming a cohort stops on a case written with other parameters; the web calculator clears its outputs without valid FVC and DLCO, rejects values out of range and classifies PH before rounding; a BNP of 0 is a missing value; every simulated case has one vote in the reference; the 90% interval of the individual estimate includes the model-to-patient discrepancy. `WHAT=paired` generates `big2_nolesion`.
 - Continuous integration runs on `ubuntu-24.04` (the `ubuntu-latest` image dropped Python 3.9) and adds Python 3.13.
 - Fourth external review (docs/AUDIT.md, 39): `altF` and `altF_cdmx` generated again and verified; interval and probabilities of the individual estimate from one distribution; table S22 also scores pre-capillary PH (wedge pressure and resistance in the outcome); the figures of the web calculator are filled from `data/calculator_validation.tsv`; a cohort verified in full updates its own row of `data/cohorts_verification.tsv`.
+- Fifth external review (docs/AUDIT.md, 40): `verify_cohorts.py` reports a missing value, a differing text column or another number of visits as a difference and simulates again a case whose stored result belongs to another cohort file; `noninvasive_tool.py` runs without wedge pressure or resistance, shares the partitions between input sets and writes `TableS22_paired_comparison.tsv`.
+- `src/paired_lesion.py`, `data/paired_lesion.tsv` (table S29): every case of the calibrated cohort against its pair without lesion.
+- `src/parameter_uncertainty.py` (tables S27–S28): posterior of the lesion parameters given the benchmarks and intervals that include it; both scripts in `run_all.sh`, the tables in the record.
 
 ## 0.4.0 (2026-11)
 
