@@ -93,3 +93,24 @@ def test_tool_inputs_and_weights():
     s0, s1 = nt.summarise(R, w), nt.summarise(R, w, extra_sd=8.0)
     assert s1["hi"] - s1["lo"] > s0["hi"] - s0["lo"] and (s1["lo_ref"], s1["hi_ref"]) == (s0["lo"], s0["hi"])
     assert nt.discrepancy_sd([20.0, 30.0], [4.0, 4.0], [20.0, 30.0]) == 0.0
+    # interval and probability describe the same distribution: visits at 21 to 23 mmHg spread by 9 mmHg give PH a real chance
+    Q = pd.DataFrame(dict(case=list("abc"), lost=0.2, Aeff=0.0, mPAP=[21.0, 22.0, 23.0], PVR=2.0, FVC=70.0, DLCO=50.0)); q = np.ones(3) / 3
+    r0, r1 = nt.summarise(Q, q), nt.summarise(Q, q, extra_sd=9.0)
+    assert r0["pPH"] == 0.0 and r1["pPH_ref"] == 0.0 and 0.3 < r1["pPH"] < 0.45 and r1["lo"] < 25 < r1["hi"] and r1["pPH20"] > r1["pPH"]
+
+
+def test_a_cohort_verified_in_full_updates_its_row(tmp_path, monkeypatch):
+    """Every case of one cohort, compared with the cohort file as it is now, replaces that row of the record and no other."""
+    import verify_cohorts
+    rec = tmp_path / "data" / "cohorts_verification.tsv"; (tmp_path / "data").mkdir(); (tmp_path / "work").mkdir(); (tmp_path / "results" / "ph_cohorts").mkdir(parents=True)
+    pd.DataFrame(dict(cohort=["x", "y"], cases=[2, 3], identical=[2, 3], max_rel_diff=[0.0, 0.0], max_mPAP_diff=[0.0, 0.0])).to_csv(rec, sep="\t", index=False)
+    pd.DataFrame(dict(cohort=["x", "y"], cases=[2, 3])).to_csv(tmp_path / "data" / "cohorts_manifest.tsv", sep="\t", index=False)
+    (tmp_path / "results" / "ph_cohorts" / "x.tsv.gz").write_bytes(b"now")
+    for k, v in dict(ROOT=str(tmp_path), WORK=str(tmp_path / "work"), MAN=str(tmp_path / "data" / "cohorts_manifest.tsv"), F=str(tmp_path / "results" / "ph_cohorts")).items():
+        monkeypatch.setattr(verify_cohorts, k, v)
+    row = lambda c, i, d, md5: pd.DataFrame([dict(cohort=c, case=i, visits_stored=5, visits_new=5, columns=70, max_rel_diff=d, column="", mPAP_stored=20.0, mPAP_new=20.0 + d, stored_md5=md5)])
+    now = verify_cohorts.packed_md5("x")
+    row("x", 0, 0.0, now).to_csv(tmp_path / "work" / "x__000.tsv", sep="\t", index=False); row("x", 1, 0.5, now).to_csv(tmp_path / "work" / "x__001.tsv", sep="\t", index=False)
+    row("y", 0, 0.0, "another-file").to_csv(tmp_path / "work" / "y__000.tsv", sep="\t", index=False)
+    verify_cohorts.cmd_summary(None); R = pd.read_csv(rec, sep="\t").set_index("cohort")
+    assert R.loc["x", "identical"] == 1 and R.loc["x", "max_rel_diff"] == 0.5 and R.loc["y", "identical"] == 3

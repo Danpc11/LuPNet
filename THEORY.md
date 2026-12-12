@@ -103,7 +103,7 @@ Not fitted:
 | AUC of FVC/DLCO for mPAP ≥ 25 (mean of 1,000 noise realisations) | 0.75 | 0.69–0.74 in ILD cohorts |
 | AUC of DLCO alone / FVC alone | 0.74 / 0.65 | ≈ 0.80 / no discrimination |
 
-**Lesion scaled by the extent of fibrosis** (`vasc_mode="fibrosis"`, 100 cases): PH 4% and r(mPAP, FVC) = −0.27 with FVC 50–90%, both outside the intervals of the benchmarks.
+**Lesion scaled by the extent of fibrosis** (`vasc_mode="fibrosis"`, 100 cases): PH 6% (3 of 51) and r(mPAP, FVC) = −0.26 with FVC 50–90%, both outside the intervals of the benchmarks.
 
 **Sensitivity** (`src/sensitivity.py`, table S17, figure S2; 200 cases each, FVC 50–90%, n = 113):
 

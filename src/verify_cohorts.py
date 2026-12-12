@@ -10,7 +10,7 @@ resumable and parallel-safe.
     python3 src/verify_cohorts.py run --cohorts big2 hom --cases 0 5
     python3 src/verify_cohorts.py summary                          # table of the largest difference per cohort
 """
-import argparse, os, shlex, sys
+import argparse, hashlib, os, shlex, sys
 import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cohort_io import cases, MANUSCRIPT, DESIGN
@@ -43,6 +43,12 @@ def simulate(tag, command, i):
     return df
 
 
+def packed_md5(tag):
+    """md5 of the packed cohort a case was compared with ("" if it is not packed): a result is valid for that file only."""
+    f = os.path.join(F, tag + ".tsv.gz")
+    return hashlib.md5(open(f, "rb").read()).hexdigest() if os.path.exists(f) else ""
+
+
 def one(task):
     tag, command, i = task; f = os.path.join(WORK, f"{tag}__{i:03d}.tsv")
     if os.path.exists(f):
@@ -57,7 +63,7 @@ def one(task):
             if not d <= worst:
                 worst, wcol = d, c
     r = dict(cohort=tag, case=i, visits_stored=len(stored), visits_new=len(new), columns=len(cols), max_rel_diff=worst, column=wcol,
-             mPAP_stored=float(stored.mPAP.iloc[-1]), mPAP_new=float(new.mPAP.iloc[-1]))
+             mPAP_stored=float(stored.mPAP.iloc[-1]), mPAP_new=float(new.mPAP.iloc[-1]), stored_md5=packed_md5(tag))
     tmp = f + f".tmp{os.getpid()}"; pd.DataFrame([r]).to_csv(tmp, sep="\t", index=False); os.replace(tmp, f)
     print(f"{tag} case {i}: max relative difference {worst:.2e}", flush=True)
 
@@ -86,15 +92,31 @@ def cmd_summary(a):
     if not files:
         raise SystemExit("no verified cases: run `verify_cohorts.py run` first")
     D = pd.concat([pd.read_csv(f, sep="\t") for f in files], ignore_index=True)
+    if "stored_md5" in D:                                             # results obtained against another version of a cohort do not count
+        now = {c: packed_md5(c) for c in D.cohort.unique()}
+        stale = D.stored_md5.notna() & (D.stored_md5.astype(str) != D.cohort.map(now))
+        if stale.any():
+            print(f"{int(stale.sum())} results were obtained with another version of their cohort and are ignored: {sorted(D.cohort[stale].unique())}")
+            D = D[~stale].reset_index(drop=True)
     S = D.groupby("cohort").agg(cases=("case", "count"), identical=("max_rel_diff", lambda x: int((x < 1e-6).sum())), max_rel_diff=("max_rel_diff", "max"),
                                 max_mPAP_diff=("mPAP_new", lambda x: float(np.abs(x - D.loc[x.index, "mPAP_stored"]).max()))).reset_index()
     M = pd.read_csv(MAN, sep="\t").set_index("cohort").cases
     complete = set(S.cohort) == set(M.index) and all(S.set_index("cohort").cases.reindex(M.index) == M)
-    # the record in data/ is the full verification; a partial run never replaces it
-    out = os.path.join(ROOT, "data", "cohorts_verification.tsv") if complete else os.path.join(WORK, "summary.tsv")
+    # the record in data/ is the full verification; a partial run never replaces it. A cohort verified in full (every case,
+    # against the cohort file as it is now) replaces its own row and leaves the others as they are.
+    rec = os.path.join(ROOT, "data", "cohorts_verification.tsv")
+    out = rec if complete else os.path.join(WORK, "summary.tsv")
     S.to_csv(out, sep="\t", index=False); print(S.to_string(index=False))
+    whole = [c for c in S.cohort if c in M.index and int(S.set_index("cohort").cases[c]) == int(M[c])
+             and "stored_md5" in D and D.stored_md5[D.cohort == c].notna().all()]
+    if not complete and whole and os.path.exists(rec):
+        import io                                                      # as text: the rows of the other cohorts stay byte for byte
+        R = pd.read_csv(rec, sep="\t", dtype=str).set_index("cohort")
+        N = pd.read_csv(io.StringIO(S.to_csv(sep="\t", index=False)), sep="\t", dtype=str).set_index("cohort")
+        R.loc[whole] = N.loc[whole, R.columns].values
+        R.reset_index().to_csv(rec, sep="\t", index=False); print("rows of data/cohorts_verification.tsv replaced:", ", ".join(whole))
     print(f"{len(D)} of {int(M.sum())} cases; {int((D.max_rel_diff < 1e-6).sum())} identical within 1e-6; {os.path.relpath(out, ROOT)} written"
-          + ("" if complete else " (partial run: data/cohorts_verification.tsv left as it is)"))
+          + ("" if complete else " (partial run: the rows of data/cohorts_verification.tsv of cohorts not verified in full are left as they are)"))
 
 
 if __name__ == "__main__":

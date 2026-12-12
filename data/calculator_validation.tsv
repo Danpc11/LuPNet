@@ -1,0 +1,7 @@
+inputs	AUC_PH	AUC_vasculopathy	MAE_mPAP
+FVC + DLCO	0.77	0.72	3.7
++ SpO2	0.84	0.74	3.2
++ A-a gradient	0.88	0.76	2.8
++ echo sPAP	0.93	0.81	2.2
++ echo sPAP + A-a gradient	0.94	0.83	2.1
++ all three	0.94	0.83	2.1

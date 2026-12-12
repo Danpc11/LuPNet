@@ -3,8 +3,8 @@
 
 For 130 held-out cases (one random visit each, with measurement noise), the calculator's likelihood weighting is
 applied with FVC and DLCO and with each optional input (resting SpO2, alveolar-arterial gradient, echocardiographic
-systolic pressure). Prints the areas under the ROC curve for PH and relevant vasculopathy and the mean error of mPAP;
-these are the figures quoted in the calculator.
+systolic pressure). Prints the areas under the ROC curve for PH and relevant vasculopathy and the mean error of mPAP,
+and writes them to data/calculator_validation.tsv, from which build_app.py fills the figures quoted in the calculator.
 
     python3 src/validate_calculator.py
 """
@@ -27,7 +27,7 @@ ids = np.array(ids)
 assert len(ids) == len(R)
 sp = (R[:, 2] - 2) / 0.61
 SDs = C["reference_sd"]                 # the measurement errors the calculator itself assumes
-test = np.random.default_rng(0).choice(np.unique(ids), 130, replace=False)
+test = np.random.default_rng(0).choice(np.unique(ids), 130, replace=False); OUT = []
 for name, use in (("FVC + DLCO", ()), ("+ SpO2", ("SpO2",)), ("+ A-a gradient", ("AaDO2",)), ("+ echo sPAP", ("sPAP",)),
                   ("+ echo sPAP + A-a gradient", ("sPAP", "AaDO2")), ("+ all three", ("sPAP", "AaDO2", "SpO2"))):
     g = np.random.default_rng(1)
@@ -43,5 +43,8 @@ for name, use in (("FVC + DLCO", ()), ("+ SpO2", ("SpO2",)), ("+ A-a gradient", 
         w = np.exp(ll - ll.max()) * R[ref, 7]; w /= w.sum()            # as the page: one vote per simulated case
         P.append((w * R[ref, 6]).sum()); V.append((w * R[ref, 4]).sum()); M.append((w * R[ref, 2]).sum())      # PH as classified before rounding
         T.append(R[k, 6]); Tv.append(R[k, 4]); Tm.append(R[k, 2])
-    print(f"{name:28s} AUC PH {roc_auc_score(T, P):.2f} | AUC relevant vasculopathy {roc_auc_score(Tv, V):.2f} | "
-          f"mean error mPAP {np.mean(np.abs(np.array(M) - np.array(Tm))):.1f} mmHg")
+    OUT.append(dict(inputs=name, AUC_PH=round(float(roc_auc_score(T, P)), 2), AUC_vasculopathy=round(float(roc_auc_score(Tv, V)), 2),
+                    MAE_mPAP=round(float(np.mean(np.abs(np.array(M) - np.array(Tm)))), 1)))
+    print(f"{name:28s} AUC PH {OUT[-1]['AUC_PH']:.2f} | AUC relevant vasculopathy {OUT[-1]['AUC_vasculopathy']:.2f} | mean error mPAP {OUT[-1]['MAE_mPAP']:.1f} mmHg")
+import pandas as pd
+pd.DataFrame(OUT).to_csv(os.path.join(ROOT, "data", "calculator_validation.tsv"), sep="\t", index=False)      # read by build_app.py: the page quotes these

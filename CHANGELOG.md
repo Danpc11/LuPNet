@@ -12,6 +12,7 @@ Table numbers are those of the online supplement.
 - `cohort_manifest.py`: the cohorts that `scripts/cohorts_local.sh` generates and the repository does not ship (`LOCAL`) may sit in `results/ph_cohorts/`; the check and the test fail only on a changed or missing shipped cohort, or on one that no script generates.
 - Third external review (docs/AUDIT.md, 36 to 38): lesion of `vmode="fibrosis"` follows the extent of fibrosis of the same step; `effective_lesion` is 0 at the baseline row; resuming a cohort stops on a case written with other parameters; the web calculator clears its outputs without valid FVC and DLCO, rejects values out of range and classifies PH before rounding; a BNP of 0 is a missing value; every simulated case has one vote in the reference; the 90% interval of the individual estimate includes the model-to-patient discrepancy. `WHAT=paired` generates `big2_nolesion`.
 - Continuous integration runs on `ubuntu-24.04` (the `ubuntu-latest` image dropped Python 3.9) and adds Python 3.13.
+- Fourth external review (docs/AUDIT.md, 39): `altF` and `altF_cdmx` generated again and verified; interval and probabilities of the individual estimate from one distribution; table S22 also scores pre-capillary PH (wedge pressure and resistance in the outcome); the figures of the web calculator are filled from `data/calculator_validation.tsv`; a cohort verified in full updates its own row of `data/cohorts_verification.tsv`.
 
 ## 0.4.0 (2026-11)
 

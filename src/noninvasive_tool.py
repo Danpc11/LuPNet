@@ -130,8 +130,11 @@ def discrepancy_sd(est, var, measured):
 
 
 def summarise(R, w, F=None, extra_sd=0.0):
-    """Estimate from the weighted reference visits. lo, hi: 90% interval; with extra_sd > 0 it is that of the reference
-    visits spread by the model-to-patient discrepancy (lo_ref, hi_ref keep the interval of the reference alone)."""
+    """Estimate from the weighted reference visits. With extra_sd > 0 the interval (lo, hi) and the probabilities (pPH,
+    pPH20) are those of one distribution: the reference visits spread by the discrepancy between the reference and
+    catheterised patients, which holds what the model lacks and the error of the catheter measurement (SD_MPAP). They
+    are therefore statements about the pressure a catheterisation would read. lo_ref, hi_ref, pPH_ref and pPH20_ref
+    keep the reference alone (uncertainty of the simulated state only)."""
     o = np.argsort(R.mPAP.values); cw = np.cumsum(w[o]); m = R.mPAP.values
     mean = float((w * m).sum()); lo = float(m[o][np.searchsorted(cw, 0.05)]); hi = float(m[o][min(np.searchsorted(cw, 0.95), len(m) - 1)])
     lo_ref, hi_ref = lo, hi
@@ -140,8 +143,13 @@ def summarise(R, w, F=None, extra_sd=0.0):
         g = np.linspace(m.min() - 4 * extra_sd, m.max() + 4 * extra_sd, 300); k = w > 1e-9 * w.max()
         cdf = (w[k][None, :] * norm.cdf((g[:, None] - m[k][None, :]) / extra_sd)).sum(1) / w[k].sum()
         lo, hi = (float(v) for v in np.interp([0.05, 0.95], cdf, g))
+        above = lambda thr: float((w[k] * norm.sf((thr - m[k]) / extra_sd)).sum() / w[k].sum())
+        p25, p20 = above(25.0), above(20.0)
+    else:
+        p25, p20 = float((w * (m >= 25)).sum()), float((w * (m > 20)).sum())
     out = dict(mPAP=mean, lo=lo, hi=hi, lo_ref=lo_ref, hi_ref=hi_ref, var=float((w * m ** 2).sum() - mean ** 2),
-               pPH=float((w * (m >= 25)).sum()), pPH20=float((w * (m > 20)).sum()), pVasc=float((w * (R.Aeff.values >= 1)).sum()),
+               pPH_ref=float((w * (m >= 25)).sum()), pPH20_ref=float((w * (m > 20)).sum()),
+               pPH=p25, pPH20=p20, pVasc=float((w * (R.Aeff.values >= 1)).sum()),
                PVR=float((w * R.PVR.values).sum()), lost=float((w * R.lost.values).sum()))
     if F is not None:
         f0 = F.predict(np.c_[R.lost.values, np.zeros(len(R))]); base = float(F.predict(np.array([[0.05, 0.0]]))[0])
@@ -197,7 +205,7 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
     rng = np.random.default_rng(seed); res, per = [], {}
     for name, use in sets.items():
         est = np.zeros((n_rep, len(V))); pph = np.zeros_like(est); lo = np.zeros_like(est); hi = np.zeros_like(est); plr = np.full_like(est, np.nan)
-        lor = np.zeros_like(est); hir = np.zeros_like(est); sdd = []
+        lor = np.zeros_like(est); hir = np.zeros_like(est); sdd = []; pph20 = np.zeros_like(est); pphr = np.zeros_like(est)
         cc = V[["FVC", "DLCO"] + use].notna().all(axis=1).values                 # complete cases, for the regression
         for r in range(n_rep):
             fold = rng.permutation(len(V)) % k
@@ -212,6 +220,7 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
                     g = V.group.iloc[j]; Rj = R[g]                                  # reference of the patient's pattern
                     s = summarise(Rj, posterior(Rj, V.iloc[j], use, M, prev, PW[g] if PW else None), extra_sd=sd_d)
                     est[r, j], pph[r, j], lo[r, j], hi[r, j], lor[r, j], hir[r, j] = s["mPAP"], s["pPH"], s["lo"], s["hi"], s["lo_ref"], s["hi_ref"]
+                    pph20[r, j], pphr[r, j] = s["pPH20"], s["pPH_ref"]
                 trc = tr[cc[tr]]; tec = te[cc[te]]
                 if len(tec) and len(np.unique(y[trc])) == 2:
                     lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(V.iloc[trc][["FVC", "DLCO"] + use], y[trc])
@@ -220,7 +229,16 @@ def cross_validate(P, R, sets, n_rep=20, k=5, seed=0, prior="prevalence"):
         auc = [roc_auc_score(y, pph[r]) for r in range(n_rep)]
         auc_cc = [roc_auc_score(y[cc], pph[r][cc]) for r in range(n_rep)]
         auc_lr = [roc_auc_score(y[cc], plr[r][cc]) for r in range(n_rep)]
+        # pre-capillary PH needs the wedge pressure and the resistance in the reference outcome (patients who have both)
+        hemo = (V.PAWP.notna() & V.PVR.notna()).values if {"PAWP", "PVR"} <= set(V.columns) else np.zeros(len(V), bool)
+        pre25 = ((V.mPAP >= 25) & (V.PAWP <= 15) & (V.PVR > 3)).values; pre20 = ((V.mPAP > 20) & (V.PAWP <= 15) & (V.PVR > 2)).values
+        def auc_of(y_, score):
+            ok = hemo & np.isfinite(score[0]); two = ok.any() and 0 < y_[ok].sum() < ok.sum()
+            return float(np.mean([roc_auc_score(y_[ok], sc[ok]) for sc in score])) if two else np.nan
         res.append(dict(inputs=name, n=len(V), AUC_LuPNet=np.mean(auc), AUC_min=np.min(auc), AUC_max=np.max(auc),
+                        AUC_reference_only=np.mean([roc_auc_score(y, pphr[r]) for r in range(n_rep)]),
+                        n_haemodynamics=int(hemo.sum()), n_precapillary_25=int(pre25[hemo].sum()), AUC_precapillary_25=auc_of(pre25, pph),
+                        n_precapillary_20=int(pre20[hemo].sum()), AUC_precapillary_20=auc_of(pre20, pph20),
                         MAE_mPAP=np.mean(np.abs(est - m)), bias=np.mean(est - m), coverage90=np.mean((m >= lo) & (m <= hi)),
                         coverage90_reference_only=np.mean((m >= lor) & (m <= hir)), discrepancy_sd=np.mean(sdd), interval_width=np.mean(hi - lo),
                         n_complete=int(cc.sum()), AUC_LuPNet_complete=np.mean(auc_cc), AUC_logistic_complete=np.mean(auc_lr)))
