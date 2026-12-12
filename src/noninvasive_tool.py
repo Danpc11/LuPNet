@@ -39,12 +39,17 @@ COLS = {"FVC": "FVC (%)", "DLCO": "DLCO aj (%)", "mPAP": "PmAP", "PVR": "RVP (UW
 # ------------------------------------------------------------------ reference (prior) and partial dependence surface
 # reference cohorts of each tomographic pattern; "other" and any pattern without its own cohort use the calibrated set
 REFERENCE_TAGS = {"UIP": ("big2_uip", "adv2_uip"), "NSIP": ("big2_nsip", "adv2_nsip"), "other": ("big2", "adv2")}
+# cohorts drawn with severe lesions only (every case has one, median severity 15): they give the reference visits between 45 and
+# 65 mmHg, which the manuscript cohorts hardly contain. They say nothing about prevalence and are used only with the severity
+# prior, which re-weights the reference to the distribution of mPAP of the population the tool is used in.
+SEVERE_TAGS = {"UIP": ("sev2_uip",), "NSIP": ("sev2_nsip",), "other": ("sev2",)}
+COHORTS = os.environ.get("LUPNET_COHORTS") or os.path.join(ROOT, "results", "ph_cohorts")
 
 
-def trajectory_points(tags=("big2", "adv2", "hom", "big2_uip", "big2_nsip", "adv2_uip", "adv2_nsip")):
+def trajectory_points(tags=("big2", "adv2", "hom", "big2_uip", "big2_nsip", "adv2_uip", "adv2_nsip", "sev2", "sev2_uip", "sev2_nsip")):
     rows = []
     for tag in tags:
-        for i, d in cases(os.path.join(ROOT, "results", "ph_cohorts"), tag):
+        for i, d in cases(COHORTS, tag):
             r0 = d.iloc[0]; d = d.assign(_Aeff=effective_lesion(d))                         # severity as applied
             for _, x in d.iloc[1:][usable(d).iloc[1:].values].iterrows():
                 rows.append(dict(case=f"{tag}{i}", tag=tag, lost=1 - x.healthy, Aeff=float(x._Aeff),
@@ -146,11 +151,15 @@ def output_dir(P):
     return d
 
 
-def references_by_pattern(T):
-    """One reference per tomographic pattern; falls back to the calibrated set when a pattern cohort is absent."""
+def references_by_pattern(T, severe=False):
+    """One reference per tomographic pattern; falls back to the calibrated set when a pattern cohort is absent.
+    severe: add the severe-lesion cohort of the pattern (of the calibrated set when the pattern has none)."""
     have = set(T.tag.unique()); out = {}
     for g, tags in REFERENCE_TAGS.items():
         present = tuple(t for t in tags if t in have)          # the advanced cohort of a pattern is used when it exists
+        if severe:
+            sv = tuple(t for t in SEVERE_TAGS[g] if t in have) or tuple(t for t in SEVERE_TAGS["other"] if t in have)
+            present = (present if present else REFERENCE_TAGS["other"]) + sv
         out[g] = reference(T, tags=present if present else REFERENCE_TAGS["other"])
     return out
 
@@ -202,10 +211,15 @@ if __name__ == "__main__":
     ap.add_argument("--prior", default="severity", choices=["severity", "prevalence"],
                     help="severity: the reference takes the mPAP distribution of the catheterised population (training folds); "
                          "prevalence: only the share of visits with PH is matched")
+    ap.add_argument("--severe", action="store_true", help="add the severe-lesion cohorts (sev2, sev2_uip, sev2_nsip) to the reference; needs --prior severity")
     a = ap.parse_args()
-    suf = ("" if a.reference == "pattern" else "_calibrated") + ("" if a.prior == "severity" else "_prevalence")
+    if a.severe and a.prior != "severity":
+        sys.exit("--severe needs --prior severity: the severe-lesion cohorts do not carry the prevalence of the disease")
+    suf = ("" if a.reference == "pattern" else "_calibrated") + ("" if a.prior == "severity" else "_prevalence") + ("_severe" if a.severe else "")
     T = trajectory_points()
-    RP = references_by_pattern(T) if a.reference == "pattern" else {g: reference(T) for g in REFERENCE_TAGS}
+    if a.severe and not T.tag.isin([t for v in SEVERE_TAGS.values() for t in v]).any():
+        sys.exit("--severe: no severe-lesion cohort found; generate them with WHAT=severe bash scripts/cohorts_local.sh")
+    RP = references_by_pattern(T, a.severe) if a.reference == "pattern" else {g: reference(T, tags=REFERENCE_TAGS["other"] + (SEVERE_TAGS["other"] if a.severe else ())) for g in REFERENCE_TAGS}
     have = set(T.tag.unique())
     FP = {g: surface(T[T.tag.isin([t for t in tags if t in have] + (["hom"] if g == "other" else []))])
           for g, tags in REFERENCE_TAGS.items() if any(t in have for t in tags)}

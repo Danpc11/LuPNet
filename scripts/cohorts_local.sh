@@ -10,6 +10,7 @@
 #   WHAT=location bash scripts/cohorts_local.sh         # where the lesion sits: scar only, field, half field (big2 and adv2)
 #   WHAT=3d bash scripts/cohorts_local.sh               # the manuscript and lesion-location cohorts in the 3D lung
 #   WHAT=rv bash scripts/cohorts_local.sh               # the manuscript and pattern cohorts with the ventricle calibrated to patients (EDV_max 152 mL)
+#   WHAT=severe bash scripts/cohorts_local.sh           # severe lesions only, by pattern: reference visits of 45 to 65 mmHg for the individual estimate
 #   WHAT=sensitivity bash scripts/cohorts_local.sh      # tau1.0, tau3.0, pv0.50, pv0.85, then table S17 and figure S2
 #   WHAT=flow bash scripts/cohorts_local.sh             # pressure-flow response of 70 cases, then table S16 and Figure 6
 #   WHAT=tree bash scripts/cohorts_local.sh             # 12 cases with 1,024 units (several minutes each), then table S6
@@ -78,6 +79,12 @@ if [ "$WHAT" = rv ]; then                     # right-ventricular output falls a
     SPECS+="big2_nsip_rv"$'\t'"200"$'\t'"$BIG --pattern nsip --edv_max 152"$'\n'
     SPECS+="adv2_nsip_rv"$'\t'"60"$'\t'"$ADV --pattern nsip --edv_max 152"$'\n'
 fi
+if [ "$WHAT" = severe ]; then                 # every case has a lesion, median severity 15 (1.5 in the manuscript cohorts); ventricle as in WHAT=rv
+    SEV="--n 120 --seed 8000 --pseed 50000 --lo 0.15 --hi 0.85 --p_vasc 1.0 --a_med 15 --a_sig 0.6 --edv_max 152"
+    SPECS+="sev2"$'\t'"120"$'\t'"$SEV"$'\n'
+    SPECS+="sev2_uip"$'\t'"120"$'\t'"$SEV --pattern uip"$'\n'
+    SPECS+="sev2_nsip"$'\t'"120"$'\t'"$SEV --pattern nsip"$'\n'
+fi
 if [ "$WHAT" = sensitivity ] || [ "$WHAT" = paper ]; then
     SPECS+="tau1.0"$'\t'"200"$'\t'"$BIG --tau 1.0"$'\n'
     SPECS+="tau3.0"$'\t'"200"$'\t'"$BIG --tau 3.0"$'\n'
@@ -93,7 +100,7 @@ if [ "$WHAT" = tree ] || [ "$WHAT" = paper ]; then
     nt=12; [ "$LIMIT" -gt 0 ] && [ "$LIMIT" -lt "$nt" ] && nt=$LIMIT
     for i in $(seq 0 $((nt - 1))); do printf '%s src/tree_size.py run --n 12 --i0 %d --i1 %d\n' "$PY" "$i" "$((i + 1))" >> "$EXTRA"; done
 fi
-[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, sensitivity, flow, tree or paper" >&2; exit 1; }
+[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, severe, sensitivity, flow, tree or paper" >&2; exit 1; }
 
 TASKS=$(mktemp); trap 'rm -f "$TASKS" "$EXTRA"' EXIT
 cat "$EXTRA" >> "$TASKS"
