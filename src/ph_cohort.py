@@ -29,7 +29,7 @@ from lupnet import Params
 from lupnet.sim import run
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-OUT = os.path.join(ROOT, "results", "ph_cohorts")
+OUT = os.environ.get("LUPNET_COHORTS") or os.path.join(ROOT, "results", "ph_cohorts")   # LUPNET_COHORTS: write the cases elsewhere
 BASE = os.path.join(ROOT, "data", "calibrated_ipf_params.json")
 
 
@@ -44,7 +44,7 @@ PATTERNS = {
 
 
 def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=3.0, PB=760.0, pattern="calibrated",
-                where="diffuse", mix=0.5, a_scale=1.0, geometry="symmetric"):
+                where="diffuse", mix=0.5, a_scale=1.0, geometry="symmetric", edv_max=None):
     d = json.load(open(BASE)); p = Params()
     for k, v in d.items():
         if hasattr(p, k):
@@ -57,6 +57,8 @@ def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=
     p.pattern = pattern; p.vasc_where, p.vasc_mix = where, mix
     p.vasc_A = p.vasc_A * a_scale             # a field lesion needs a larger nominal severity for the same pressure
     p.geometry = geometry; p.anat_N = 2 ** G  # "anatomical": 3D lung-shaped volume, asymmetric tree, same number of units
+    if edv_max is not None:                   # dilation ceiling of the right ventricle: 180 mL in the manuscript cohorts (output falls above
+        p.EDV_max = float(edv_max)            # an mPAP of about 59 mmHg); 152 mL puts that point at 40 mmHg, as in catheterised patients
     return p
 
 
@@ -78,7 +80,7 @@ def cmd_run(a):
         f = os.path.join(OUT, f"{a.tag}_{i:03d}.tsv")
         if os.path.exists(f):
             continue
-        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry)
+        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry, a.edv_max)
         t = time.time(); rows, _, _ = run(p, do_exercise=False)
         if rows[-1]["healthy"] > stop[i] + 0.01:
             # the run ended before the drawn stage (t_max reached, or a stop criterion of sim.run);
@@ -88,6 +90,7 @@ def cmd_run(a):
         # how the case was generated, so that no reader has to assume it
         for k in ("tau", "cap", "p_vasc", "a_med", "a_sig", "seed", "pseed", "lo", "hi", "vmode", "n", "t_max"):
             df[k] = getattr(a, k)
+        df["EDV_max"] = p.EDV_max
         df["lupnet_version"] = lupnet.__version__
         tmp = f + f".tmp{os.getpid()}"
         df.to_csv(tmp, sep="\t", index=False); os.replace(tmp, f)
@@ -141,6 +144,7 @@ if __name__ == "__main__":
     r.add_argument("--mix", type=float, default=0.5, help="mixed: share of the lesion that is diffuse")
     r.add_argument("--a_scale", type=float, default=1.0, help="multiplies the drawn lesion severity")
     r.add_argument("--geometry", default="symmetric", choices=["symmetric", "anatomical"], help="anatomical: units in a 3D lung-shaped volume, asymmetric tree, 3D neighbours")
+    r.add_argument("--edv_max", type=float, default=None, help="dilation ceiling of the right ventricle, mL (default: 180, the manuscript cohorts; 152 calibrates the fall of output to patients)")
     r.add_argument("--i0", type=int, default=0, help="first case of this shard")
     r.add_argument("--i1", type=int, default=-1, help="one past the last case of this shard; -1 means --n")
     z = sub.add_parser("analyze"); z.add_argument("--tag", default="")

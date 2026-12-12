@@ -7,6 +7,7 @@ Table numbers are those of the online supplement.
 - Pulmonary hypertension defined as mPAP > 20 mmHg (2022 ESC/ERS) in `make_figures_story.py` (`PH`); 25, 35 and 40 mmHg kept as severity classes. Figure 6B shows the mPAP/cardiac output slope against 3 mmHg per L/min.
 - 3D lung (`geometry="anatomical"`): the terminal sub-tree starts at the flow of a unit (Q/N), not at the deepest leaf; neighbours are the 6 nearest units, made symmetric. The symmetric lung is unchanged.
 - `ph_cohort.py run --geometry {symmetric,anatomical}`; `scripts/cohorts_local.sh` with `WHAT=3d`.
+- `ph_cohort.py run --edv_max`: dilation ceiling of the right ventricle (180 mL in the manuscript cohorts; with 152 mL output falls above an mPAP of 40 mmHg, as in 47 catheterised patients). `scripts/cohorts_local.sh` with `WHAT=rv`. `LUPNET_COHORTS` sets the folder the cases are written to.
 
 ## 0.4.0 (2026-11)
 
