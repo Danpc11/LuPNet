@@ -81,10 +81,13 @@ class AnatomicalLung(Lung):
         self.y = (P[:, 1] - P[:, 1].min()) / np.ptp(P[:, 1])
         self.x = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0])
         tree = cKDTree(P)
-        d, _ = tree.query(P, k=2)
-        r = 1.6 * np.median(d[:, 1])
-        self.nbrs = [[j for j in tree.query_ball_point(P[i], r) if j != i] or [int(tree.query(P[i], k=2)[1][1])]
-                     for i in range(self.N)]
+        # neighbours in 3D: the 6 nearest units, made symmetric (the analogue of the 4 neighbours of the 2D lattice)
+        _, idx = tree.query(P, k=min(7, self.N))
+        nb = [set(int(j) for j in row[1:]) for row in idx]
+        for i in range(self.N):
+            for j in list(nb[i]):
+                nb[j].add(i)
+        self.nbrs = [sorted(n) for n in nb]
         s = np.sqrt((P[:, 0] / p.anat_a) ** 2 + (P[:, 2] / p.anat_c) ** 2 + (P[:, 1] / p.anat_H) ** 2)
         self.pleural_dist = np.round((1 - np.clip(s, 0, 1)) * 10).astype(int)
         self.ix = np.round(self.x * 31).astype(int); self.iy = np.round(self.y * 31).astype(int)

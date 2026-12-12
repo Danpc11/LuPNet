@@ -44,7 +44,7 @@ PATTERNS = {
 
 
 def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=3.0, PB=760.0, pattern="calibrated",
-                where="diffuse", mix=0.5, a_scale=1.0):
+                where="diffuse", mix=0.5, a_scale=1.0, geometry="symmetric"):
     d = json.load(open(BASE)); p = Params()
     for k, v in d.items():
         if hasattr(p, k):
@@ -56,6 +56,7 @@ def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=
         setattr(p, k, v)
     p.pattern = pattern; p.vasc_where, p.vasc_mix = where, mix
     p.vasc_A = p.vasc_A * a_scale             # a field lesion needs a larger nominal severity for the same pressure
+    p.geometry = geometry; p.anat_N = 2 ** G  # "anatomical": 3D lung-shaped volume, asymmetric tree, same number of units
     return p
 
 
@@ -77,13 +78,13 @@ def cmd_run(a):
         f = os.path.join(OUT, f"{a.tag}_{i:03d}.tsv")
         if os.path.exists(f):
             continue
-        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale)
+        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry)
         t = time.time(); rows, _, _ = run(p, do_exercise=False)
         if rows[-1]["healthy"] > stop[i] + 0.01:
             # the run ended before the drawn stage (t_max reached, or a stop criterion of sim.run);
             # 7 of 60 cases of the adv2 cohort of the manuscript end this way (t_max = 3.0)
             print(f"  warning: case {i} stopped at healthy = {rows[-1]['healthy']:.3f}, drawn stage {stop[i]:.3f}", flush=True)
-        df = pd.DataFrame(rows); df["vasc_A"] = A[i]; df["t_vasc0"] = t0[i]; df["ypu"] = ypu[i]; df["stop"] = stop[i]; df["G"] = a.G; df["PB"] = a.PB; df["pattern"] = a.pattern; df["where"] = a.where; df["mix"] = a.mix; df["a_scale"] = a.a_scale; df["vasc_A_scaled"] = A[i] * a.a_scale
+        df = pd.DataFrame(rows); df["vasc_A"] = A[i]; df["t_vasc0"] = t0[i]; df["ypu"] = ypu[i]; df["stop"] = stop[i]; df["G"] = a.G; df["PB"] = a.PB; df["pattern"] = a.pattern; df["where"] = a.where; df["mix"] = a.mix; df["a_scale"] = a.a_scale; df["vasc_A_scaled"] = A[i] * a.a_scale; df["geometry"] = a.geometry
         # how the case was generated, so that no reader has to assume it
         for k in ("tau", "cap", "p_vasc", "a_med", "a_sig", "seed", "pseed", "lo", "hi", "vmode", "n", "t_max"):
             df[k] = getattr(a, k)
@@ -139,6 +140,7 @@ if __name__ == "__main__":
                    help="where the lesion sits: diffuse (manuscript), scar only, field (scar and adjacent lung), mixed")
     r.add_argument("--mix", type=float, default=0.5, help="mixed: share of the lesion that is diffuse")
     r.add_argument("--a_scale", type=float, default=1.0, help="multiplies the drawn lesion severity")
+    r.add_argument("--geometry", default="symmetric", choices=["symmetric", "anatomical"], help="anatomical: units in a 3D lung-shaped volume, asymmetric tree, 3D neighbours")
     r.add_argument("--i0", type=int, default=0, help="first case of this shard")
     r.add_argument("--i1", type=int, default=-1, help="one past the last case of this shard; -1 means --n")
     z = sub.add_parser("analyze"); z.add_argument("--tag", default="")

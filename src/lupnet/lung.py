@@ -187,7 +187,7 @@ class Lung:
         self.R_cond = float((R_edge * (self.nleaf / self.N) ** 2).sum())
         # the lumped terminal element stands for the sub-tree below the last explicit generation: continue the
         # symmetric tree under the same law down to 10 um radius and use its equivalent resistance
-        G0 = int(self.depth.max()); R_sub = 0.0; g = G0 + 1
+        G0 = int(round(np.log2(self.N))); R_sub = 0.0; g = G0 + 1      # every unit carries Q/N: the sub-tree starts at that flow, whatever the depth of its leaf
         rows = []
         while True:
             f_g = p.Q * LPM / 2 ** g; L_g = p.L_pa * 2 ** (-g / 3)
