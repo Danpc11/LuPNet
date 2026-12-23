@@ -192,6 +192,8 @@ All cohorts use a 256-unit tree and, within a family, the same seeds, so a diffe
 | `src/schematics.py`, `src/graphical_abstract.py` | Drawings of the lung, the units and the arteriole used in the figures; graphical abstract |
 | `src/extent_of_fibrosis.py` | Table S31: lung lost in simulated cases with and without PH |
 | `src/ageing_sensitivity.py` | Table S32: pressures without vascular ageing and with 0.5 and 1.5 times its effect |
+| `src/robustness_checks.py` | Checks quoted in the article: amplification by fibrosis, patterns, interaction in the parts of the pressure, influence of each patient without PH |
+| `src/make_figure_uncertainty.py` | Figure of the paired cases and the uncertainty of the lesion parameters |
 | `src/make_figure_estimate.py` | Figure of the individual estimate and table S30; needs the clinical file |
 | `src/sensitivity.py` | Benchmarks recomputed across cohorts generated at other values of the lesion time constant and of the proportion of cases carrying a lesion (Table S17, Figure S2) |
 | `src/noninvasive_tool.py` | Individual estimate of PH without catheterisation: prior from the simulated visits, measurement models from catheterised patients, cross-validation (tables S22–S24) |

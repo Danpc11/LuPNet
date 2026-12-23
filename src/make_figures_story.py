@@ -29,7 +29,8 @@ import schematics as sc
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); F = os.path.join(ROOT, "results", "ph_cohorts"); OUT = os.path.join(ROOT, "results", "figures")
 MM = 1 / 25.4
 PH = 20.0            # mPAP above this is pulmonary hypertension (2022 ESC/ERS); 25, 35 and 40 mmHg stay as severity classes
-plt.rcParams.update({"font.family": ["Liberation Sans", "Arial", "Helvetica", "DejaVu Sans"], "font.size": 7, "axes.spines.top": False,
+plt.rcParams.update({"font.family": ["Liberation Sans", "Arial", "Helvetica", "DejaVu Sans"], "font.size": 7, "mathtext.fontset": "custom", "mathtext.rm": "sans", "mathtext.it": "sans:italic",
+                     "font.sans-serif": ["Liberation Sans", "Arial", "Helvetica", "DejaVu Sans"], "axes.spines.top": False,
                      "axes.spines.right": False, "legend.frameon": False, "axes.linewidth": 0.6, "savefig.dpi": 600, "pdf.fonttype": 42,
                      "xtick.major.width": 0.6, "ytick.major.width": 0.6, "axes.labelpad": 2.5})
 
@@ -43,7 +44,7 @@ TISSUE = ["#F2F2F2", "#B0B0B0", "#4D4D4D"]                   # preserved, fibrot
 SEV = matplotlib.colors.LinearSegmentedColormap.from_list("sev", ["#FDE3CF", "#D55E00", "#6B2A00"])   # lesion severity
 MECH = {"scar": ("Scar only", LOC["scar"], ("big2_scar",)), "field": ("Spreading", LOC["field"], ("big2_field", "adv2_field")),
         "mix50": ("Mixed", LOC["mix50"], ("big2_mix50", "adv2_mix50")), "diffuse": ("Diffuse", LOC["diffuse"], ("big2", "adv2"))}
-PAT = {"calibrated": ("Calibrated", PATTERN["calibrated"], ("big2", "adv2")), "uip": ("UIP", PATTERN["uip"], ("big2_uip", "adv2_uip")),
+PAT = {"calibrated": ("Reference", PATTERN["calibrated"], ("big2", "adv2")), "uip": ("UIP", PATTERN["uip"], ("big2_uip", "adv2_uip")),
        "nsip": ("NSIP", PATTERN["nsip"], ("big2_nsip", "adv2_nsip"))}
 
 
@@ -85,7 +86,7 @@ class Grid:
 
 
 def ptxt(p):
-    return f"P = {p:.3f}" if p >= 0.001 else "P < 0.001"
+    return "p < 0.001" if p < 0.001 else f"p = {p:.3f}" if p < 0.01 else f"p = {p:.2f}"
 
 
 def trend(ax, x, y, color=DARK, lw=0.9):
@@ -204,38 +205,38 @@ def story1(clinical):
     _, t_best = fit(ART, b_best, 0.8); _, t_675 = fit(ART, 0.675, 0.8)
     D_best, D_675, D_ven = predict(ART, b_best, t_best, 0.8), predict(ART, 0.675, t_675, 0.8), predict(VEN, b_best, t_best, 0.4)
     e_art, e_ven = 10 ** err(ART, D_best), 10 ** err(VEN, D_ven); o = ART[0].order.values
-    g = Grid(180, 178, heights=[1.16, 1, 1], widths=[1, 1, 1])
+    g = Grid(180, 155, heights=[60, 45, 45], widths=[1, 1, 1], gap=(5.0, 2.5))
     ax = g.cell(0, 0, "A", cs=3, pad=(0, 0, 0, 0), axis=False); ax.set(xlim=(0, 180), ylim=(0, (g.y1[0] - g.y0[0]))); model_diagram(ax)
     ax = g.cell(1, 0, "B")
-    ax.semilogy(o, ART[4] * 1e3, "o", ms=3.2, mfc="white", mec=DARK, mew=0.8, label="Measured"); ax.semilogy(o, D_best * 1e3, "-", color=MODEL, lw=1.1, label=f"Shared law, b = {b_best:.3g}")
-    ax.semilogy(o, D_675 * 1e3, "--", color=NEUTRAL, lw=1.1, label="Systemic exponent, b = 0.675")
+    ax.semilogy(o, ART[4] * 1e3, "o", ms=3.2, mfc="white", mec=DARK, mew=0.8, label="Measured"); ax.semilogy(o, D_best * 1e3, "-", color=MODEL, lw=1.1, label=f"Shear rule, $b$ = {b_best:.3g}")
+    ax.semilogy(o, D_675 * 1e3, "--", color=NEUTRAL, lw=1.1, label="Systemic exponent, $b$ = 0.675")
     ax.set(xlabel="Strahler order", ylabel="Diameter (mm)", xticks=[1, 4, 8, 12, 16], ylim=(0.01, 3000)); ax.legend(loc="upper left", fontsize=5.8, handlelength=1.6)
     ax = g.cell(1, 1, "C"); lim = [0.01, 50]; ax.loglog(lim, lim, color=LIGHT, lw=0.8)
     ax.loglog(ART[4] * 1e3, D_best * 1e3, "o", ms=3.2, color=MODEL, mew=0, label=f"Arteries (fitted), ×{e_art:.2f}")
     ax.loglog(VEN[4] * 1e3, D_ven * 1e3, "s", ms=3.0, mfc="white", mec=MODEL, mew=0.9, label=f"Veins (not refitted), ×{e_ven:.2f}")
     ax.set(xlim=lim, ylim=lim, xlabel="Measured diameter (mm)", ylabel="Predicted diameter (mm)"); ax.legend(loc="upper left", fontsize=5.8, handlelength=1.2)
     ax = g.cell(1, 2, "D"); ax.plot(bgrid, 10 ** prof_p, color=MODEL, lw=1.1, label="Pulsatile sensing"); ax.plot(bgrid, 10 ** prof_m, color=NEUTRAL, lw=1.1, ls="--", label="Mean shear only")
-    ax.axvline(0.675, color=DARK, lw=0.5, ls=":"); ax.text(0.668, 1.012, "systemic\nb = 0.675", fontsize=5.8, va="bottom", ha="right")
-    ax.axvline(1.0, color=DARK, lw=0.5, ls=":"); ax.text(1.008, 1.012, "Murray", fontsize=5.8, va="bottom")
-    ax.set(xlabel="Maintenance-cost exponent b", ylabel="Diameter error (geometric factor)", ylim=(1.0, 1.48)); ax.legend(loc="upper center", bbox_to_anchor=(0.62, 1.16), fontsize=5.8, handlelength=1.6)
+    ax.axvline(0.675, color=DARK, lw=0.5, ls=":"); ax.text(0.668, 1.012, "systemic\n$b$ = 0.675", fontsize=5.8, va="bottom", ha="right")
+    ax.plot([1.0, 1.0], [1.0, 1.37], color=DARK, lw=0.5, ls=":"); ax.text(1.008, 1.012, "Murray", fontsize=5.8, va="bottom")
+    ax.set(xlabel="Exponent $b$", ylabel="Diameter error (factor)", ylim=(1.0, 1.48)); ax.legend(loc="upper right", fontsize=5.8, handlelength=1.6, borderaxespad=0.1)
     Lh = Lung(Params(law="shared", b=0.925)); vs = Lh.base_state["vs"]; Ll = Lung(Params())
     ax = g.cell(2, 0, "E"); ax.axhspan(14.0 - 3.3, 14.0 + 3.3, color=LIGHT, lw=0)
     ax.text(1.45, 14.0 + 3.3 - 0.3, "Healthy adults\n14.0 ± 3.3 mmHg", fontsize=5.8, va="top", ha="right")
     ax.plot([0], [Ll.base_state["vs"]["PPA"]], "o", ms=4.5, mfc="white", mec=NEUTRAL, mew=1.0); ax.plot([1], [vs["PPA"]], "o", ms=4.5, color=MODEL)
-    ax.set(xlim=(-0.5, 1.5), ylim=(8, 20), xticks=[0, 1], ylabel="mPAP (mmHg)"); ax.set_xticklabels(["Per-vessel law\n(calibrated)", "Shared law\n(predicted)"], fontsize=6)
+    ax.set(xlim=(-0.5, 1.5), ylim=(8, 20), xticks=[0, 1], ylabel="mPAP (mmHg)"); ax.set_xticklabels(["Target per vessel\n(calibrated)", "Shear rule\n(predicted)"], fontsize=6)
     ax = g.cell(2, 1, "F"); d = Lh.depth; gg = np.arange(0, d.max() + 1); Dm = np.array([2 * np.median(vs["r_a"][d == k]) for k in gg])
     Dhu = np.exp(np.interp(np.log(Q / 2 ** gg), np.log(Q / ART[0].N.values), np.log(ART[4])))
-    ax.semilogy(gg, Dhu * 1e3, "o", ms=3.2, mfc="white", mec=DARK, mew=0.8, label="Measured, matched by flow"); ax.semilogy(gg, Dm * 1e3, "-", color=MODEL, lw=1.1, label="Model tree, shared law")
-    ax.set(xlabel="Generation of the explicit tree", ylabel="Diameter (mm)", xticks=[0, 2, 4, 6, 8, 10]); ax.set_yticks([2, 5, 10, 20, 30]); ax.set_yticklabels(["2", "5", "10", "20", "30"]); ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); ax.legend(loc="lower left", fontsize=5.8, handlelength=1.6)
+    ax.semilogy(gg, Dhu * 1e3, "o", ms=3.2, mfc="white", mec=DARK, mew=0.8, label="Measured"); ax.semilogy(gg, Dm * 1e3, "-", color=MODEL, lw=1.1, label="Model")
+    ax.set(xlabel="Generation of the arterial tree", ylabel="Diameter (mm)", xticks=[0, 2, 4, 6, 8, 10]); ax.set_yticks([2, 5, 10, 20, 30]); ax.set_yticklabels(["2", "5", "10", "20", "30"]); ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter()); ax.legend(loc="lower left", fontsize=5.8, handlelength=1.6)
     ax = g.cell(2, 2, "G"); dp = 8 * ART[3] * ART[2] * ART[1] / (np.pi * (D_best / 2) ** 4) / 133.322; ax.bar(o, dp, color=MODEL, width=0.7)
-    ax.set(xlabel="Strahler order", ylabel="Pressure drop per order (mmHg)", xticks=[1, 4, 8, 12, 16]); ax.text(0.97, 0.97, f"arterial total {dp.sum():.2f} mmHg", transform=ax.transAxes, ha="right", va="top", fontsize=5.8)
+    ax.set(xlabel="Strahler order", ylabel="Pressure drop (mmHg)", xticks=[1, 4, 8, 12, 16]); ax.text(0.97, 0.97, f"arterial total {dp.sum():.2f} mmHg", transform=ax.transAxes, ha="right", va="top", fontsize=5.8)
     g.save("Figure1"); print(f"  b {b_best}; arteries x{e_art:.3f}, veins x{e_ven:.3f}; healthy mPAP {vs['PPA']:.2f} (per-vessel law {Ll.base_state['vs']['PPA']:.2f})")
 
 
 # ---------------------------------------------------------------- Story2: fibrosis alone, and the partial dependence
 def story2(clinical):
     T = nt.trajectory_points(tags=("big2", "adv2", "hom")); Fs, r2 = nt.surface(T); H = visits(("hom",)); L = np.linspace(0.05, 0.80, 40)
-    g = Grid(180, 186, heights=[1.10, 1, 1], widths=[1, 1, 1])
+    g = Grid(180, 156, heights=[62, 44.5, 44.5], widths=[1, 1, 1], gap=(5.0, 2.5))
     # A: the same lung healthy, with fibrosis, and with fibrosis and a vascular lesion; pressures from the fitted surface
     ax = g.cell(0, 0, "A", cs=3, pad=(0, 0, 0, 0), axis=False); ax.set(xlim=(0, 180), ylim=(0, g.y1[0] - g.y0[0])); lost_a, sev_a = 0.40, 4.0
     p1, p2 = (float(Fs.predict(np.array([[lost_a, a]]))[0]) for a in (0.0, sev_a)); base = 14.3
@@ -253,42 +254,42 @@ def story2(clinical):
         ax.plot(100 * (1 - d.healthy), d.mPAP, color=NEUTRAL, lw=0.3, alpha=0.5)
     ax.plot(100 * L, Fs.predict(np.c_[L, np.zeros(len(L))]), color=DARK, lw=1.2); ax.axhline(PH, color=DARK, lw=0.5, ls=":")
     ax.text(0.03, 0.97, f"No lesion, n = {len(H)}", transform=ax.transAxes, va="top", fontsize=5.8)
-    ax.set(xlabel="Lung lost (%)", ylabel="mPAP (mmHg)", ylim=(12, 40), xlim=(0, 85))
+    ax.set(xlabel="Lung lost (%)", ylabel="mPAP (mmHg)", ylim=(12, 28), xlim=(0, 85))
     # C: no lesion, pressure against FVC
     ax = g.cell(1, 1, "C"); ax.plot(H.FVC, H.mPAP, "o", ms=2.6, color=NEUTRAL, mew=0); r, p = trend(ax, H.FVC, H.mPAP); stat(ax, r, p, len(H))
-    ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel="FVC (% of baseline)", ylabel="mPAP (mmHg)", ylim=(12, 40))
+    ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel="FVC (% of baseline)", ylabel="mPAP (mmHg)", ylim=(12, 28))
     # D: patients
     ax = g.cell(1, 2, "D")
     if clinical is not None:
         V = clinical.dropna(subset=["FVC", "mPAP"]); ax.plot(V.FVC, V.mPAP, "o", ms=2.8, mfc="white", mec=DARK, mew=0.7); r, p = trend(ax, V.FVC, V.mPAP); stat(ax, r, p, len(V))
-        ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel="FVC (% predicted)", ylabel="mPAP, catheterisation (mmHg)", ylim=(5, 82))
+        ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel="FVC (% predicted)", ylabel="Measured mPAP (mmHg)", ylim=(5, 82))
     else:
         ax.set_axis_off()
     # E: the surface
     ax = g.cell(2, 0, "E", pad=(12.5, 10, 9, 6))
     for a in (0, 1, 2, 4, 8):
         y = Fs.predict(np.c_[L, np.full(len(L), a)]); c = DARK if a == 0 else SEV(0.15 + 0.1 * a); ax.plot(100 * L, y, color=c, lw=1.1)
-        ax.text(82, y[-1] + (-1.0 if a == 0 else 0.8 if a == 1 else 0), f"{a}", fontsize=5.8, va="center", color=c)
-    ax.text(84, 51.5, "Lesion", fontsize=5.8, ha="center"); ax.axhline(PH, color=DARK, lw=0.5, ls=":")
+        ax.text(82, y[-1] + (-1.0 if a == 0 else -0.6 if a == 1 else 0.6 if a == 2 else 0), f"{a}", fontsize=5.8, va="center", color=c)
+    ax.text(84, 51.5, "Severity", fontsize=5.8, ha="center"); ax.axhline(PH, color=DARK, lw=0.5, ls=":")
     ax.set(xlabel="Lung lost (%)", ylabel="mPAP (mmHg)", ylim=(12, 54), xlim=(0, 80)); ax.set_xticks([0, 20, 40, 60, 80])
     # F: what a lesion adds
     ax = g.cell(2, 1, "F"); lost = (0.05, 0.30, 0.60); w = 0.3
     for j, a in enumerate((2, 4)):
         d = [float(Fs.predict(np.array([[l, a]]))[0] - Fs.predict(np.array([[l, 0.0]]))[0]) for l in lost]
-        ax.bar(np.arange(3) + (j - 0.5) * w * 1.08, d, w, color=SEV(0.15 + 0.1 * a), label=f"Lesion {a}")
-    ax.set_xticks(range(3)); ax.set_xticklabels(["5", "30", "60"]); ax.set(xlabel="Lung lost (%)", ylabel="mPAP added by the lesion (mmHg)", ylim=(0, 14))
+        ax.bar(np.arange(3) + (j - 0.5) * w * 1.08, d, w, color=SEV(0.15 + 0.1 * a), label=f"Severity {a}")
+    ax.set_xticks(range(3)); ax.set_xticklabels(["5", "30", "60"]); ax.set(xlabel="Lung lost (%)", ylabel="Added mPAP (mmHg)", ylim=(0, 14))
     ax.legend(loc="upper left", fontsize=5.8, handlelength=1)
     # G: response to flow
     D = pd.read_csv(os.path.join(OUT, "pressure_flow_cases.tsv"), sep="\t"); D["slope"] = (D["mPAP_10"] - D.mPAP_rest) / (D["Q_10"] - D.Q_rest); ax = g.cell(2, 2, "G"); rng = np.random.default_rng(1)
     for j, (v, c) in enumerate(((False, NEUTRAL), (True, LESION))):
         y = D[(D.vasc_A > 0) == v].slope.values; ax.plot(j + rng.uniform(-0.2, 0.2, len(y)), y, "o", ms=2.4, color=c, mew=0, alpha=0.75); ax.plot([j - 0.3, j + 0.3], [np.median(y)] * 2, color=DARK, lw=1.2)
-    ax.set_xticks([0, 1]); ax.set_xticklabels([f"No lesion\n(n = {int((D.vasc_A == 0).sum())})", f"Lesion\n(n = {int((D.vasc_A > 0).sum())})"]); ax.set(ylabel="Rise of mPAP with flow (mmHg per L/min)", xlim=(-0.6, 1.6), ylim=(0.8, 6.2))
+    ax.set_xticks([0, 1]); ax.set_xticklabels([f"No lesion\n(n = {int((D.vasc_A == 0).sum())})", f"Lesion\n(n = {int((D.vasc_A > 0).sum())})"]); ax.set(ylabel="Slope (mmHg per L·min$^{-1}$)", xlim=(-0.6, 1.6), ylim=(0.8, 6.2))
     g.save("Figure2"); print(f"  surface R2 {r2:.3f}; no lesion: {Fs.predict(np.array([[0.05, 0]]))[0]:.1f} mmHg at 5% lost, {Fs.predict(np.array([[0.60, 0]]))[0]:.1f} at 60%")
 
 
 # ---------------------------------------------------------------- Story3: where the lesion sits
 def story3(clinical):
-    g = Grid(180, 132, heights=[0.80, 1.0], widths=[1, 1, 1, 1])
+    g = Grid(180, 111, heights=[58, 50], widths=[1, 1, 1, 1], gap=(5.0, 3.0))
     # A: the four locations of the lesion in the same lungs
     names = {"scar": ("Scar only", "only fibrotic units"), "field": ("Spreading", "scar and its neighbours"), "mix50": ("Mixed", "everywhere, denser\nnear the scar"), "diffuse": ("Diffuse", "every unit")}
     ax = g.cell(0, 0, "A", cs=4, pad=(0, 0, 0, 0), axis=False); ax.set(xlim=(0, 180), ylim=(0, g.y1[0] - g.y0[0]))
@@ -298,12 +299,12 @@ def story3(clinical):
     for xk, c, t in ((42, sc.UNIT, "Preserved unit"), (70, sc.SCAR, "Fibrotic unit")): ax.add_patch(matplotlib.patches.Circle((xk, 2.2), 1.2, fc=c, ec="none")); ax.text(xk + 2.2, 2.2, t, va="center", fontsize=6)
     ax.add_patch(matplotlib.patches.Circle((97, 2.2), 0.8, fc=LESION, ec="none")); ax.text(99.2, 2.2, "Vascular lesion (size, severity)", va="center", fontsize=6)
     # C: pressure against lung lost
-    PADB = (12.5, 22, 2.5, 6); ax = g.cell(1, 0, "B", pad=PADB); bins = np.array([0.15, 0.3, 0.45, 0.6, 0.75, 0.9])
+    PADB = (12.5, 12.5, 1.5, 5); ax = g.cell(1, 0, "B", pad=PADB); bins = np.array([0.15, 0.3, 0.45, 0.6, 0.75, 0.9])
     for k, (lab, c, tags) in MECH.items():
         Dv = visits(tags); Dv = Dv[Dv.vasc_A > 0]
         mid = [Dv.lost[(Dv.lost >= a) & (Dv.lost < b)].mean() for a, b in zip(bins[:-1], bins[1:])]; med = [Dv.mPAP[(Dv.lost >= a) & (Dv.lost < b)].median() for a, b in zip(bins[:-1], bins[1:])]
         ax.plot(100 * np.array(mid), med, "-o", ms=2.4, lw=1.1, color=c)
-    ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel="Lung lost (%)", ylabel="mPAP, cases with a lesion (mmHg)", ylim=(14, 52))
+    ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel="Lung lost (%)", ylabel="Median mPAP (mmHg)", ylim=(14, 52))
     keys = list(MECH); x = np.arange(len(keys)); cols = [MECH[k][1] for k in keys]; labs = [MECH[k][0] for k in keys]; rf, sev, pres = [], [], []
     for k in keys:
         tags = MECH[k][2]; Dk = final_visits(F, tags[0]); Mi = Dk[(Dk.FVC >= 50) & (Dk.FVC <= 90)].reset_index(drop=True)
@@ -319,15 +320,15 @@ def story3(clinical):
         if extra is not None:
             ax.bar(len(keys), extra[0], 0.62, color="white", edgecolor=DARK, lw=0.9); ax.text(len(keys), extra[0] + 2, extra[1], ha="center", fontsize=5.4); xt.append(len(keys)); xl.append("Patients")
         if ref is not None:
-            ax.axhline(ref, color=DARK, lw=0.9, ls="--"); ax.plot([], [], color=DARK, lw=0.9, ls="--", label=reflab); legend_below(ax, dy=-0.34)
+            ax.axhline(ref, color=DARK, lw=0.9, ls="--"); ax.plot([], [], color=DARK, lw=0.9, ls="--", label=reflab); ax.legend(loc="upper right", fontsize=5.6, handlelength=1.8, borderaxespad=0.1)
         ax.set_xticks(xt); ax.set_xticklabels(xl, fontsize=5.4, rotation=35, ha="right", rotation_mode="anchor"); ax.set(ylabel=ylabel)
         if ylim: ax.set_ylim(*ylim)
-    ax = g.cell(1, 1, "C", pad=PADB); bars(ax, rf, "r(mPAP, FVC), FVC 50–90%", 0.0, "Patients with IPF", (-0.55, 0.2))
-    ax = g.cell(1, 2, "D", pad=PADB); bars(ax, sev, "mPAP > 40 mmHg, FVC < 50% (%)", 9, "Transplant candidates with IPF", (0, 45))
+    ax = g.cell(1, 1, "C", pad=PADB); bars(ax, rf, "$r$ (mPAP, FVC)", 0.05, "Patients with IPF", (-0.55, 0.25)); ax.axhline(0, color=DARK, lw=0.5)
+    ax = g.cell(1, 2, "D", pad=PADB); bars(ax, sev, "mPAP > 40 mmHg (%)", 9, "Transplant candidates", (0, 45))
     extra = None
     if clinical is not None:
         V = clinical.dropna(subset=["FVC", "mPAP"]); V = V[V.FVC >= 70]; extra = (100 * (V.mPAP > PH).mean(), f"{int((V.mPAP > PH).sum())} of {len(V)}")
-    ax = g.cell(1, 3, "E", pad=PADB); bars(ax, pres, "mPAP > 20 mmHg, FVC ≥ 70% (%)", None, None, (0, 105), extra)
+    ax = g.cell(1, 3, "E", pad=PADB); bars(ax, pres, "mPAP > 20 mmHg (%)", None, None, (0, 105), extra)
     g.save("Figure3")
     for k, a, b, c in zip(keys, rf, sev, pres):
         print(f"  {k:8s} rFVC {a[0]:.2f} ({a[1]:.2f} to {a[2]:.2f}) | >40 mmHg advanced {b[0]:.0f}% ({b[1]:.0f}-{b[2]:.0f}) | PH with FVC>=70: {c[0]:.0f}% (n = {c[3]})")
@@ -335,7 +336,7 @@ def story3(clinical):
 
 # ---------------------------------------------------------------- Story4: UIP and NSIP
 def story4(clinical):
-    M = maps(); g = Grid(180, 122, heights=[1, 1], widths=[1, 1, 1]); cm3 = ListedColormap(TISSUE)
+    M = maps(); g = Grid(180, 102, heights=[1, 1], widths=[1, 1, 1], gap=(5.0, 2.5)); cm3 = ListedColormap(TISSUE)
     x0, y0, x1, y1 = g.box(0, 0); g.fig.text(x0 / g.W, y1 / g.H, "A", fontsize=9, fontweight="bold", va="top", ha="left"); side = min((x1 - x0 - 12) / 2, y1 - y0 - 20)
     for j, pat in enumerate(("uip", "nsip")):
         ax = g.fig.add_axes([(x0 + 6 + j * (side + 4)) / g.W, (y0 + 13) / g.H, side / g.W, side / g.H])
@@ -357,8 +358,8 @@ def story4(clinical):
     for j, (pat, (lab, c, tags)) in enumerate(PAT.items()):
         P = pd.concat([final_visits(F, t) for t in tags], ignore_index=True); A5 = P[P.FVC < 50]; v, lo, hi = prevalence_ci(A5, lambda d: d.mPAP >= 25)
         ax.bar(j, v, 0.62, color=c); ax.errorbar(j, v, yerr=[[v - lo], [hi - v]], fmt="none", ecolor=DARK, elinewidth=0.7, capsize=1.5); nadv.append(len(A5))
-    ax.axhline(46, color=DARK, lw=0.9, ls="--"); ax.plot([], [], color=DARK, lw=0.9, ls="--", label="Transplant candidates with IPF")
-    ax.set_xticks(range(3)); ax.set_xticklabels([f"{v[0]}\n(n = {n})" for v, n in zip(PAT.values(), nadv)], fontsize=5.6); ax.set(ylabel="mPAP ≥ 25 mmHg, FVC < 50% (%)", ylim=(0, 75)); ax.legend(loc="upper right", fontsize=5.6, handlelength=1.6)
+    ax.axhline(46, color=DARK, lw=0.9, ls="--"); ax.plot([], [], color=DARK, lw=0.9, ls="--", label="Transplant candidates")
+    ax.set_xticks(range(3)); ax.set_xticklabels([f"{v[0]}\n(n = {n})" for v, n in zip(PAT.values(), nadv)], fontsize=5.6); ax.set(ylabel="mPAP ≥ 25 mmHg (%)", ylim=(0, 75)); ax.legend(loc="upper right", fontsize=5.6, handlelength=1.6)
     T = nt.trajectory_points(tags=("big2_uip", "adv2_uip", "big2_nsip", "adv2_nsip")); L = np.linspace(0.08, 0.75, 30)
     ax = g.cell(1, 0, "D", pad=(12.5, 10, 9, 6))
     for pat, ls in (("uip", "-"), ("nsip", "--")):
@@ -366,19 +367,19 @@ def story4(clinical):
         for a in (0, 2, 4):
             y = Fs.predict(np.c_[L, np.full(len(L), a)]); ax.plot(100 * L, y, ls, color=PAT[pat][1], lw=1.1)
             if pat == "uip": ax.text(77, y[-1], f"{a}", fontsize=5.8, va="center")
-    ax.text(79, 36.5, "Lesion", fontsize=5.8, ha="center")
+    ax.text(79, 36.5, "Severity", fontsize=5.8, ha="center")
     for pat, ls in (("uip", "-"), ("nsip", "--")): ax.plot([], [], ls, color=PAT[pat][1], lw=1.1, label=PAT[pat][0])
     ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel="Lung lost (%)", ylabel="mPAP (mmHg)", ylim=(12, 39), xlim=(5, 75)); ax.legend(loc="upper left", fontsize=5.8, handlelength=1.8)
     ax = g.cell(1, 1, "E")
     for pat in ("uip", "nsip"):
         lab, c, tags = PAT[pat]; D = pd.concat([final_visits(F, t) for t in tags], ignore_index=True)
         ax.plot(D.FVC, D.DLCO, "o", ms=1.8, color=c, mew=0, alpha=0.55); trend(ax, D.FVC, D.DLCO, color=c); ax.plot([], [], "o", ms=3, color=c, label=f"{lab} (n = {len(D)})")
-    ax.set(xlabel="FVC (% of baseline)", ylabel="DLCO (% of baseline)", xlim=(20, 90), ylim=(0, 75)); ax.legend(loc="upper left", fontsize=5.8, handlelength=1)
+    ax.set(xlabel="FVC (% of baseline)", ylabel="$D_{\\mathrm{LCO}}$ (% of baseline)", xlim=(20, 90), ylim=(0, 75)); ax.legend(loc="upper left", fontsize=5.8, handlelength=1)
     ax = g.cell(1, 2, "F"); rng = np.random.default_rng(0)
     for j, pat in enumerate(("uip", "nsip")):
         y = np.array([last_visit(d)[1].years for _, d in cases(F, PAT[pat][2][0])]); ax.plot(j + rng.uniform(-0.18, 0.18, len(y)), y, "o", ms=1.6, color=PAT[pat][1], mew=0, alpha=0.5)
         ax.plot([j - 0.27, j + 0.27], [np.median(y)] * 2, color=DARK, lw=1.2)
-    ax.set_xticks([0, 1]); ax.set_xticklabels(["UIP", "NSIP"]); ax.set(ylabel="Years from healthy lung to the visit", xlim=(-0.5, 1.5), yscale="log"); ax.set_yticks([1, 2, 5, 10, 20, 50]); ax.set_yticklabels(["1", "2", "5", "10", "20", "50"])
+    ax.set_xticks([0, 1]); ax.set_xticklabels(["UIP", "NSIP"]); ax.set(ylabel="Years to the visit", xlim=(-0.5, 1.5), yscale="log"); ax.set_yticks([1, 2, 5, 10, 20, 50]); ax.set_yticklabels(["1", "2", "5", "10", "20", "50"])
     g.save("Figure4")
 
 
@@ -387,27 +388,27 @@ def story5(clinical):
     if clinical is None:
         print("Figure 5 skipped: needs --clinical"); return
     V = clinical.dropna(subset=["FVC", "mPAP"]).reset_index(drop=True); GC = {"UIP": (PATTERN["uip"], "o"), "NSIP": (PATTERN["nsip"], "s"), "other": (NEUTRAL, "^")}
-    g = Grid(180, 130, heights=[1, 1], widths=[1, 1])
-    for c_, col, lab, letter in ((0, "FVC", "FVC (% predicted)", "A"), (1, "DLCO", "DLCO (% predicted)", "B")):
-        ax = g.cell(0, c_, letter, pad=(12.5, 15, 2.5, 6)); W = V.dropna(subset=[col])
+    g = Grid(180, 112, heights=[1, 1], widths=[1, 1], gap=(5.0, 2.5))
+    for c_, col, lab, letter in ((0, "FVC", "FVC (% predicted)", "A"), (1, "DLCO", "$D_{\\mathrm{LCO}}$ (% predicted)", "B")):
+        ax = g.cell(0, c_, letter, pad=(12.5, 13.5, 2.5, 4)); W = V.dropna(subset=[col])
         for gname, (c, mk) in GC.items():
             x = W[W.group == gname]; ax.plot(x[col], x.mPAP, mk, ms=3.2, color=c, mew=0, label=f"{gname if gname != 'other' else 'Other patterns'} (n = {len(x)})")
         r, p = trend(ax, W[col], W.mPAP); ax.axhline(PH, color=DARK, lw=0.5, ls=":"); stat(ax, r, p, len(W))
-        ax.set(xlabel=lab, ylabel="mPAP, catheterisation (mmHg)", ylim=(5, 82)); legend_below(ax, dy=-0.2, ncol=3)
-    ax = g.cell(1, 0, "C", pad=(12.5, 19, 2.5, 6)); bands = [(0, 50), (50, 70), (70, 101)]; xb = np.arange(3); w = 0.25
+        ax.set(xlabel=lab, ylabel="Measured mPAP (mmHg)", ylim=(5, 82)); legend_below(ax, dy=-0.21, ncol=3)
+    ax = g.cell(1, 0, "C", pad=(12.5, 13.5, 2.5, 4)); bands = [(0, 50), (50, 70), (70, 101)]; xb = np.arange(3); w = 0.25
     for j, k in enumerate(("field", "diffuse")):
         P = pd.concat([final_visits(F, t) for t in MECH[k][2]], ignore_index=True)
-        ax.bar(xb + (j - 1) * w, [100 * (P[(P.FVC >= a) & (P.FVC < b)].mPAP > PH).mean() for a, b in bands], w * 0.92, color=MECH[k][1], label="Simulated, lesion spreading from the scar" if k == "field" else "Simulated, diffuse lesion")
+        ax.bar(xb + (j - 1) * w, [100 * (P[(P.FVC >= a) & (P.FVC < b)].mPAP > PH).mean() for a, b in bands], w * 0.92, color=MECH[k][1], label="Simulated, spreading" if k == "field" else "Simulated, diffuse")
     o = [(int((V[(V.FVC >= a) & (V.FVC < b)].mPAP > PH).sum()), int(((V.FVC >= a) & (V.FVC < b)).sum())) for a, b in bands]
     ax.bar(xb + w, [100 * a / b for a, b in o], w * 0.92, color="white", edgecolor=DARK, lw=0.9, label="Patients")
     for i, (a, b) in enumerate(o): ax.text(xb[i] + w, 100 * a / b + 2, f"{a} of {b}", ha="center", fontsize=5.6)
-    ax.set_xticks(xb); ax.set_xticklabels(["< 50", "50–70", "≥ 70"]); ax.set(xlabel="FVC (%)", ylabel="mPAP > 20 mmHg (%)", ylim=(0, 118)); ax.set_yticks([0, 25, 50, 75, 100]); legend_below(ax, dy=-0.22, ncol=1)
-    ax = g.cell(1, 1, "D", pad=(12.5, 19, 2.5, 6)); f = os.path.join(RUN["out"], "TableS24_individual_report.tsv")
+    ax.set_xticks(xb); ax.set_xticklabels(["< 50", "50–70", "≥ 70"]); ax.set(xlabel="FVC (%)", ylabel="mPAP > 20 mmHg (%)", ylim=(0, 118)); ax.set_yticks([0, 25, 50, 75, 100]); legend_below(ax, dy=-0.21, ncol=3)
+    ax = g.cell(1, 1, "D", pad=(12.5, 13.5, 2.5, 4)); f = os.path.join(RUN["out"], "TableS24_individual_report.tsv")
     if os.path.exists(f):
         J = pd.read_csv(f, sep="\t").sort_values("mPAP_RHC").reset_index(drop=True); x = np.arange(len(J))
         ax.bar(x, J.baseline, color=LIGHT, width=0.85, label="Aged lung"); ax.bar(x, J.from_lung_lost, bottom=J.baseline, color=NEUTRAL, width=0.85, label="Lung lost")
         ax.bar(x, J.from_lesion, bottom=J.baseline + J.from_lung_lost, color=LESION, width=0.85, label="Vascular lesion"); ax.plot(x, J.mPAP_RHC, "o", ms=2.3, mfc="white", mec=DARK, mew=0.6, label="Catheterisation")
-        ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel=f"Patients, ranked by measured mPAP (n = {len(J)})", ylabel="mPAP (mmHg)", xticks=[], ylim=(0, 72)); legend_below(ax, dy=-0.14, ncol=2)
+        ax.axhline(PH, color=DARK, lw=0.5, ls=":"); ax.set(xlabel=f"Patients, ranked by measured mPAP (n = {len(J)})", ylabel="mPAP (mmHg)", xticks=[], ylim=(0, 72)); legend_below(ax, dy=-0.21, ncol=4)
     g.save("Figure5")
 
 

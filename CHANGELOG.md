@@ -25,6 +25,9 @@ Table numbers are those of the online supplement.
 - `src/schematics.py`: anatomical drawings shared by Figures 1A, 2A, 3A, the figure of the estimate and `src/graphical_abstract.py`. The slope with flow is also Figure 2G; the map of the lesion is no longer in Figure 3.
 - `src/extent_of_fibrosis.py` (table S31): lung lost in simulated cases with and without PH, by location of the lesion.
 - `src/ageing_sensitivity.py` and `WHAT=ageing` (table S32, `data/ageing_sensitivity.tsv`): without vascular ageing no case without lesion exceeds 20 mmHg (0 of 87 with FVC < 50%; 38 with the reference value); the pressure added by the lesion does not change. `ph_cohort.py run` takes `--age_M` and `--age_sigma`.
+- `src/make_figure_uncertainty.py`: supplementary figure of the paired cases and the lesion parameters.
+- Figures: lower canvases, one typeface, no overlapping legends, p-values as in the text; the published correlation of mPAP with FVC in Figure 3C is 0.05 (it was drawn at 0). THEORY.md 4.2 gives the pressure surface of the pinned environment.
+- `src/robustness_checks.py`: amplification of the lesion by fibrosis with and without vascular ageing, paired differences between patterns, interaction in the parts of the pressure, and area under the curve without each patient without PH.
 - Table S31: the rows of FVC 50-90% use the 200 cases, as table S25 (114 spreading cases, not 116).
 
 ## 0.4.0 (2026-11)

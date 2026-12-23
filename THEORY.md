@@ -83,11 +83,11 @@ In every cohort mPAP is a function of two variables, the fraction of lung lost a
 
 | Lung lost | A = 0 | A = 1 | A = 2 | A = 4 | A = 8 |
 |---|---|---|---|---|---|
-| 5% | 16.0 | 18.2 | 20.2 | 24.3 | 33.3 |
-| 30% | 17.6 | 20.1 | 23.0 | 28.0 | 36.7 |
-| 60% | 19.7 | 22.4 | 25.8 | 30.7 | 42.3 |
+| 5% | 16.0 | 18.2 | 20.3 | 24.3 | 33.3 |
+| 30% | 17.6 | 20.2 | 23.0 | 28.0 | 36.6 |
+| 60% | 19.7 | 22.3 | 26.0 | 30.7 | 42.3 |
 
-mPAP in mmHg. Without lesion, losing 60% of the lung adds 3.7 mmHg; a lesion A = 2 adds 4.2 mmHg at 5% of lung lost and 6.1 mmHg at 60%. The effect of fibrosis is a partial dependence: small alone, and a multiplier of the lesion, because the same cardiac output crosses fewer units.
+mPAP in mmHg. Without lesion, losing 60% of the lung adds 3.7 mmHg; a lesion A = 2 adds 4.3 mmHg at 5% of lung lost and 6.3 mmHg at 60%. The effect of fibrosis is a partial dependence: small alone, and a multiplier of the lesion, because the same cardiac output crosses fewer units.
 
 ### 4.3 Diffuse lesion: benchmarks
 

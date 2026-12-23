@@ -18,4 +18,6 @@ Layout and colour. Every figure is a fixed grid of cells on a 180 mm canvas; the
 
 **Figure_estimate** (`src/make_figure_estimate.py`). A) Procedure of the estimate. B) Correlation of the noninvasive tests with mPAP and PVR. C) Cross-validated area under the curve by set of inputs. D) Estimated probability of PH. E, F) Estimated against measured mPAP with the minimum and the compact set. G) Error against PVR.
 
+**Figure_uncertainty** (`src/make_figure_uncertainty.py`; needs the output of `src/parameter_uncertainty.py`). A) mPAP of the 200 reference cases without lesion and with the diffuse lesion. B) Pressure added by the lesion against FVC. C) Lesion parameters that agree with the published values. D) Intervals with fixed and uncertain parameters.
+
 **Graphical_abstract** (`src/graphical_abstract.py`). Pressure of a lung with 40% of its units lost without lesion, with the lesion in the scar and with the diffuse lesion of severity 4; procedure of the estimate.
