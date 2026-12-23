@@ -188,6 +188,11 @@ All cohorts use a 256-unit tree and, within a family, the same seeds, so a diffe
 | `scripts/sensitivity_parallel.sh`, `scripts/sensitivity.slurm` | Generate the four sensitivity cohorts across several cores, or as a SLURM array, then build Table S17 and Figure S2 |
 | `src/parameter_uncertainty.py` | Posterior of the lesion parameters given the seven benchmarks, by weighting the simulated cases, and intervals that include it (tables S27–S28) |
 | `src/paired_lesion.py`, `data/paired_lesion.tsv` | Every case of the calibrated cohort against its pair without lesion (table S29); the cohort without lesion is generated with `WHAT=paired` and not shipped |
+| `src/scar_severity.py`, `data/scar_severity.tsv` | Scar-only lesion with the severity factor of the spreading lesion, against its pair without lesion; the cohort is generated with `WHAT=scar` and not shipped |
+| `src/schematics.py`, `src/graphical_abstract.py` | Drawings of the lung, the units and the arteriole used in the figures; graphical abstract |
+| `src/extent_of_fibrosis.py` | Table S31: lung lost in simulated cases with and without PH |
+| `src/ageing_sensitivity.py` | Table S32: pressures without vascular ageing and with 0.5 and 1.5 times its effect |
+| `src/make_figure_estimate.py` | Figure of the individual estimate and table S30; needs the clinical file |
 | `src/sensitivity.py` | Benchmarks recomputed across cohorts generated at other values of the lesion time constant and of the proportion of cases carrying a lesion (Table S17, Figure S2) |
 | `src/noninvasive_tool.py` | Individual estimate of PH without catheterisation: prior from the simulated visits, measurement models from catheterised patients, cross-validation (tables S22–S24) |
 | `src/exercise_response.py` | Pressure–flow response at imposed cardiac output (table S16, V21_Figure6); `results/figures/pressure_flow_cases.tsv` holds every case |

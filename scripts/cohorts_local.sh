@@ -11,6 +11,8 @@
 #   WHAT=3d bash scripts/cohorts_local.sh               # the manuscript and lesion-location cohorts in the 3D lung
 #   WHAT=rv bash scripts/cohorts_local.sh               # the manuscript and pattern cohorts with the ventricle calibrated to patients (EDV_max 152 mL)
 #   WHAT=mechanism bash scripts/cohorts_local.sh        # altF and altF_cdmx: lesion proportional to the extent of fibrosis
+#   WHAT=scar bash scripts/cohorts_local.sh             # scar-only lesion 5.8 times more severe (data/scar_severity.tsv)
+#   WHAT=ageing bash scripts/cohorts_local.sh           # the calibrated cohort without vascular ageing and with 0.5 and 1.5 times the offset (data/ageing_sensitivity.tsv)
 #   WHAT=paired bash scripts/cohorts_local.sh           # the calibrated cohort without any lesion: same fibrosis, for paired comparisons
 #   WHAT=severe bash scripts/cohorts_local.sh           # severe lesions only, by pattern: reference visits of 45 to 65 mmHg for the individual estimate
 #   WHAT=sensitivity bash scripts/cohorts_local.sh      # tau1.0, tau3.0, pv0.50, pv0.85, then table S17 and figure S2
@@ -88,6 +90,15 @@ fi
 if [ "$WHAT" = paired ]; then                 # same seeds as big2, so every case has the fibrosis of its pair
     SPECS+="big2_nolesion"$'\t'"200"$'\t'"$BIG --p_vasc 0"$'\n'
 fi
+if [ "$WHAT" = ageing ]; then                 # vascular ageing off (with and without the lesion) and at half and 1.5 times its offset
+    SPECS+="big2_age0"$'\t'"200"$'\t'"$BIG --p_vasc 0 --age_M 0 --age_sigma 0"$'\n'
+    SPECS+="big2_age0_lesion"$'\t'"200"$'\t'"$BIG --age_M 0 --age_sigma 0"$'\n'
+    SPECS+="big2_age15"$'\t'"60"$'\t'"$BIG --p_vasc 0 --age_M 0.15"$'\n'
+    SPECS+="big2_age45"$'\t'"60"$'\t'"$BIG --p_vasc 0 --age_M 0.45"$'\n'
+fi
+if [ "$WHAT" = scar ]; then                   # scar-only lesion with the severity factor of the spreading lesion
+    SPECS+="big2_scar_x5.8"$'\t'"200"$'\t'"$BIG --where scar --a_scale 5.8"$'\n'
+fi
 if [ "$WHAT" = severe ]; then                 # every case has a lesion, median severity 15 (1.5 in the manuscript cohorts); ventricle as in WHAT=rv
     SEV="--n 120 --seed 8000 --pseed 50000 --lo 0.15 --hi 0.85 --p_vasc 1.0 --a_med 15 --a_sig 0.6 --edv_max 152"
     SPECS+="sev2"$'\t'"120"$'\t'"$SEV"$'\n'
@@ -109,7 +120,7 @@ if [ "$WHAT" = tree ] || [ "$WHAT" = paper ]; then
     nt=12; [ "$LIMIT" -gt 0 ] && [ "$LIMIT" -lt "$nt" ] && nt=$LIMIT
     for i in $(seq 0 $((nt - 1))); do printf '%s src/tree_size.py run --n 12 --i0 %d --i1 %d\n' "$PY" "$i" "$((i + 1))" >> "$EXTRA"; done
 fi
-[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, mechanism, paired, severe, sensitivity, flow, tree or paper" >&2; exit 1; }
+[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, mechanism, paired, ageing, scar, severe, sensitivity, flow, tree or paper" >&2; exit 1; }
 
 TASKS=$(mktemp); trap 'rm -f "$TASKS" "$EXTRA"' EXIT
 cat "$EXTRA" >> "$TASKS"

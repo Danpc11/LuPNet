@@ -15,9 +15,17 @@ Table numbers are those of the online supplement.
 - Fourth external review (docs/AUDIT.md, 39): `altF` and `altF_cdmx` generated again and verified; interval and probabilities of the individual estimate from one distribution; table S22 also scores pre-capillary PH (wedge pressure and resistance in the outcome); the figures of the web calculator are filled from `data/calculator_validation.tsv`; a cohort verified in full updates its own row of `data/cohorts_verification.tsv`.
 - Fifth external review (docs/AUDIT.md, 40): `verify_cohorts.py` reports a missing value, a differing text column or another number of visits as a difference and simulates again a case whose stored result belongs to another cohort file; `noninvasive_tool.py` runs without wedge pressure or resistance, shares the partitions between input sets and writes `TableS22_paired_comparison.tsv`.
 - `src/paired_lesion.py`, `data/paired_lesion.tsv` (table S29): every case of the calibrated cohort against its pair without lesion.
-- `noninvasive_tool.py`: the outcome of the validation is mPAP > 20 mmHg (`PH_MMHG`; areas, prevalence prior, paired comparison, `pPH` of the `cv_*.tsv` files); mPAP ≥ 25 mmHg is kept as `AUC_25` and `pPH25`. Figure 5D–E labelled accordingly.
+- `noninvasive_tool.py`: the outcome of the validation is mPAP > 20 mmHg (`PH_MMHG`; areas, prevalence prior, paired comparison, `pPH` of the `cv_*.tsv` files); mPAP ≥ 25 mmHg is kept as `AUC_25` and `pPH25`. Figure 6D–E labelled accordingly.
 - `noninvasive_tool.py`: tricuspid S' wave and mid diameter of the right ventricle as inputs (`EXTRA`); table S24 gives two more estimates per patient, with the minimum set (FVC, DLCO, pulmonary artery diameter) and the compact set (plus BNP, S' wave, RV mid diameter); a set whose input is absent from the file is skipped. `data/synthetic_patients.tsv` regenerated with the two columns.
 - `src/parameter_uncertainty.py` (tables S27–S28): posterior of the lesion parameters given the benchmarks and intervals that include it; both scripts in `run_all.sh`, the tables in the record.
+
+- `src/scar_severity.py`, `data/scar_severity.tsv`: scar-only lesion with the severity factor of the spreading lesion (5.8), paired with the same cases without lesion; cohort `big2_scar_x5.8` with `WHAT=scar`.
+- `src/make_figure_estimate.py`: figure of the individual estimate (correlation of each measurement, areas by set of inputs, estimate against measured pressure; table S30).
+- `make_figures_story.py`: labels and legend of Figure 1 no longer overlap the drawing.
+- `src/schematics.py`: anatomical drawings shared by Figures 1A, 2A, 3A, the figure of the estimate and `src/graphical_abstract.py`. The slope with flow is also Figure 2G; the map of the lesion is no longer in Figure 3.
+- `src/extent_of_fibrosis.py` (table S31): lung lost in simulated cases with and without PH, by location of the lesion.
+- `src/ageing_sensitivity.py` and `WHAT=ageing` (table S32, `data/ageing_sensitivity.tsv`): without vascular ageing no case without lesion exceeds 20 mmHg (0 of 87 with FVC < 50%; 38 with the reference value); the pressure added by the lesion does not change. `ph_cohort.py run` takes `--age_M` and `--age_sigma`.
+- Table S31: the rows of FVC 50-90% use the 200 cases, as table S25 (114 spreading cases, not 116).
 
 ## 0.4.0 (2026-11)
 

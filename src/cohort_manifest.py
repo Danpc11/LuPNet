@@ -40,7 +40,9 @@ LOCAL = {
     "big2_mix50_vol": BIG + _VOL + " --where mixed --mix 0.25 --a_scale 2.0", "adv2_mix50_vol": ADV + _VOL + " --where mixed --mix 0.25 --a_scale 2.0",
     "big2_rv": BIG + _RV, "adv2_rv": ADV + _RV, "big2_uip_rv": BIG + " --pattern uip" + _RV, "adv2_uip_rv": ADV + " --pattern uip" + _RV,
     "big2_nsip_rv": BIG + " --pattern nsip" + _RV, "adv2_nsip_rv": ADV + " --pattern nsip" + _RV,
-    "big2_nolesion": BIG + " --p_vasc 0",
+    "big2_age0": BIG + " --p_vasc 0 --age_M 0 --age_sigma 0", "big2_age0_lesion": BIG + " --age_M 0 --age_sigma 0",
+    "big2_age15": BIG + " --p_vasc 0 --age_M 0.15", "big2_age45": BIG + " --p_vasc 0 --age_M 0.45",
+    "big2_nolesion": BIG + " --p_vasc 0", "big2_scar_x5.8": BIG + " --where scar --a_scale 5.8",
     "sev2": _SEV, "sev2_uip": _SEV + " --pattern uip", "sev2_nsip": _SEV + " --pattern nsip",
 }
 
