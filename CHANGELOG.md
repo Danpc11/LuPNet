@@ -33,6 +33,7 @@ Table numbers are those of the online supplement.
 - Table S31: the rows of FVC 50-90% use the 200 cases, as table S25 (114 spreading cases, not 116).
 - Systemic exponent updated from 0.675 to 0.74 (Figure 1B, 1D; THEORY.md). `src/sensing_sensitivity.py`, `data/sensing_sensitivity.tsv`: 20 paired cases with mean shear only and with the systemic exponent.
 - Reference of the shear rule corrected: title and authors of the preprint 10.64898/2026.09.29.755319.
+- README and THEORY.md: every proportion at 25 mmHg is labelled as such (PH is mPAP > 20 mmHg); mPAP ≥ 25 mmHg with FVC < 50% is 40% (UIP) and 32% (NSIP) in THEORY.md 5.2, as in the article; origin of the shear rule in the comments of the code.
 
 ## 0.4.0 (2026-11)
 

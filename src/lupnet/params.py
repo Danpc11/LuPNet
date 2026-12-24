@@ -100,7 +100,7 @@ class Params:
     # ---- right ventricle (end-systolic elastance; off by default = fixed cardiac output)
     rv: bool = False
     HR: float = 70.0
-    # shared target law (InFlow): one tau0 for every vessel, exact Womersley sensing on the first harmonic
+    # shared target law (shear set-point): one tau0 for every vessel, exact Womersley sensing on the first harmonic
     vasc_A: float = 0.0           # bounded vasculopathy: maximum lesion resistance in units of the terminal-arteriole
                                   # resistance; R_les = R_ta0 vasc_A (1 - exp(-(t_yr + t_vasc0) / vasc_tau))
     vasc_mode: str = "independent"  # "independent" (own time course) | "fibrosis" (scales with fibrotic extent)

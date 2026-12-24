@@ -18,7 +18,7 @@ The lung is a set of N gas-exchange units (1,024 by default, `G = 10` generation
 
 ### 2.1 Target
 
-For a tree that minimizes viscous dissipation at a fixed maintenance cost, with the cost of a vessel proportional to its mass to the power b, the shear stress of every vessel at the optimum is
+For a tree that minimizes viscous dissipation at a fixed maintenance cost, with the cost of a vessel proportional to its mass (∝ r²ℓ) to the power b, the shear stress of every vessel at the optimum is
 
 $$\tau^*=\tau_0\,r^{\,b-1}\,\ell^{\,(b-1)/2}$$
 
@@ -73,6 +73,8 @@ At the visit the lesion has reached its final severity in almost every case (1 �
 
 ## 4. Pulmonary hypertension in the simulated cohorts
 
+The published cohorts used for calibration define pulmonary hypertension as mPAP ≥ 25 mmHg, so sections 4 to 7.1 give proportions at that threshold and state it. PH alone means mPAP > 20 mmHg.
+
 ### 4.1 Fibrosis without lesion
 
 In 60 simulated cases without lesion, mPAP in mild-to-moderate disease (FVC 50–90%) is 17.6 ± 0.5 mmHg; the healthy lung of the cohorts is at 14.3 mmHg and the aged lung before any fibrosis at 16.5 (table S19); r(mPAP, FVC) = −0.92 and r(mPAP, DLCO) = −0.92; no case reaches 25 mmHg. Varying hypoxic vasoconstriction or pressure-driven maladaptive remodelling between cases spreads mPAP by 0.8 mmHg (maximum 20.3 mmHg).
@@ -97,17 +99,17 @@ Not fitted:
 
 | | Model | Reference |
 |---|---|---|
-| PH with FVC < 50%, pooled calibrated and advanced cohorts (n = 147) | 48% (39–56) | 46% (Shorr et al. 2007, 2,525 transplant candidates) |
+| mPAP ≥ 25 mmHg, FVC < 50%, pooled calibrated and advanced cohorts (n = 147) | 48% (39–56) | 46% (Shorr et al. 2007, 2,525 transplant candidates) |
 | mPAP > 40 mmHg, FVC < 50%, pooled (n = 147) | 8% (4–13) | ≈ 9% |
-| FVC, PH vs no PH, FVC < 50% | 35.7 vs 39.1% | 48.4 vs 51.4% |
+| FVC, mPAP ≥ 25 vs < 25 mmHg, FVC < 50% | 35.7 vs 39.1% | 48.4 vs 51.4% |
 | AUC of FVC/DLCO for mPAP ≥ 25 (mean of 1,000 noise realisations) | 0.75 | 0.69–0.74 in ILD cohorts |
 | AUC of DLCO alone / FVC alone | 0.74 / 0.65 | ≈ 0.80 / no discrimination |
 
-**Lesion scaled by the extent of fibrosis** (`vasc_mode="fibrosis"`, 100 cases): PH 6% (3 of 51) and r(mPAP, FVC) = −0.26 with FVC 50–90%, both outside the intervals of the benchmarks.
+**Lesion scaled by the extent of fibrosis** (`vasc_mode="fibrosis"`, 100 cases): mPAP ≥ 25 mmHg in 6% (3 of 51) and r(mPAP, FVC) = −0.26 with FVC 50–90%, both outside the intervals of the benchmarks.
 
 **Sensitivity** (`src/sensitivity.py`, table S17, figure S2; 200 cases each, FVC 50–90%, n = 113):
 
-| | Cases with lesion | PH | mPAP ≥ 35 | r(mPAP, FVC) | r(mPAP, DLCO) | DLCO ratio | PH, FVC < 50% |
+| | Cases with lesion | mPAP ≥ 25 | mPAP ≥ 35 | r(mPAP, FVC) | r(mPAP, DLCO) | DLCO ratio | mPAP ≥ 25, FVC < 50% |
 |---|---|---|---|---|---|---|---|
 | Calibrated (τ = 2 years, 70%) | 65% | 18.6% | 5.3% | −0.08 | −0.38 | 0.81 | 44% |
 | τ = 1 year | 65% | 18.6% | 6.2% | −0.07 | −0.37 | 0.81 | 44% |
@@ -115,19 +117,19 @@ Not fitted:
 | Lesion in 50% of cases | 48% | 14.2% | 4.4% | −0.05 | −0.35 | 0.81 | 29% |
 | Lesion in 85% of cases | 81% | 21.2% | 5.3% | −0.05 | −0.35 | 0.85 | 49% |
 
-**Tree size** (`src/tree_size.py`, table S6). The same 12 cases with 1,024 and 256 units differ by −0.08 ± 0.41 mmHg in mPAP (r = 0.997), −0.6 ± 1.7 points in FVC and −0.2 ± 0.8 points in DLCO; 11 of 12 keep the same PH status.
+**Tree size** (`src/tree_size.py`, table S6). The same 12 cases with 1,024 and 256 units differ by −0.08 ± 0.41 mmHg in mPAP (r = 0.997), −0.6 ± 1.7 points in FVC and −0.2 ± 0.8 points in DLCO; 11 of 12 stay on the same side of 25 mmHg.
 
 ### 4.4 Low-DLCO phenotype
 
-The deficit of DLCO relative to the value expected for the FVC is bimodal (two-component mixture, ΔBIC = 78.8). The low-DLCO component has 50 of 200 cases, all with lesion, and 84% have PH; in the rest, 60% carry a lesion and 11% have PH. The separation rests on the DLCO–FVC relation of the model (r = 0.97 at the visit; about 0.5–0.7 in patients): with the spread of the healthy baseline of table S8 and measurement noise, ΔBIC falls to a median of 7 (range −12 to 46 over 20 replicates), a second component is preferred in 40% of replicates, and the sensitivity for PH falls from 71% to 34% (table S21).
+The deficit of DLCO relative to the value expected for the FVC is bimodal (two-component mixture, ΔBIC = 78.8). The low-DLCO component has 50 of 200 cases, all with lesion, and 84% have mPAP ≥ 25 mmHg; in the rest, 60% carry a lesion and 11% have mPAP ≥ 25 mmHg. The separation rests on the DLCO–FVC relation of the model (r = 0.97 at the visit; about 0.5–0.7 in patients): with the spread of the healthy baseline of table S8 and measurement noise, ΔBIC falls to a median of 7 (range −12 to 46 over 20 replicates), a second component is preferred in 40% of replicates, and the sensitivity for mPAP ≥ 25 mmHg falls from 71% to 34% (table S21).
 
 ## 5. Where the lesion sits, histological pattern and altitude
 
 ### 5.1 Where the lesion sits
 
-Cohorts with the fibrosis course and the lesion draws of the calibrated and advanced cohorts, differing only in `vasc_where` (`src/lesion_location.py`, tables S25–S26). `--a_scale` multiplies A so that each location has the PH prevalence of the diffuse cohort in mild-to-moderate disease (field: 5.8; mixed: `--where mixed --mix 0.25 --a_scale 2.0`, that is 0.5 A in every unit plus 1.5 A × field weight).
+Cohorts with the fibrosis course and the lesion draws of the calibrated and advanced cohorts, differing only in `vasc_where` (`src/lesion_location.py`, tables S25–S26). `--a_scale` multiplies A so that each location approximates the prevalence of mPAP ≥ 25 mmHg of the diffuse cohort in mild-to-moderate disease (field: 5.8; mixed: `--where mixed --mix 0.25 --a_scale 2.0`, that is 0.5 A in every unit plus 1.5 A × field weight).
 
-| Lesion | Benchmarks met | r(mPAP, FVC) | PH, FVC < 50% | mPAP > 40, FVC < 50% | PH, FVC ≥ 70% |
+| Lesion | Benchmarks met | r(mPAP, FVC) | mPAP ≥ 25, FVC < 50% | mPAP > 40, FVC < 50% | mPAP ≥ 25, FVC ≥ 70% |
 |---|---|---|---|---|---|
 | Diffuse | 7 of 7 | −0.08 | 48% (39–56) | 8% (4–13) | 23% |
 | Mixed (0.5 A diffuse + 1.5 A × field weight) | 7 of 7 | −0.17 | 54% (46–63) | 16% (11–22) | 14% |
@@ -135,7 +137,7 @@ Cohorts with the fibrosis course and the lesion draws of the calibrated and adva
 | Scar only | 1 of 7 | −0.19 | 0% | 0% | 0% |
 | Patients | | ≈ 0 | 46% | ≈ 9% | |
 
-The scar-only lesion gives no PH in 200 cases (maximum 23.9 mmHg): the capillary bed of the scar is largely gone and flow goes elsewhere. Five runs of the field cohorts end with the oxygen demand not met; their last viable visit is used (`cohort_io.viable`).
+With the scar-only lesion no case of 200 reaches 25 mmHg (maximum 23.9; 51 exceed 20 mmHg, 38 of them also without the lesion): the capillary bed of the scar is largely gone and flow goes elsewhere. Five runs of the field cohorts end with the oxygen demand not met; their last viable visit is used (`cohort_io.viable`).
 
 ### 5.2 Histological pattern
 
@@ -148,15 +150,15 @@ The scar-only lesion gives no PH in 200 cases (maximum 23.9 mmHg): the capillary
 | Units lost, base / apex | 0.61 / 0.41 | 0.68 / 0.30 |
 | Honeycomb, share of lost units | 13% | 2% |
 | Years to the visit | 3.9 | 6.9 |
-| PH, FVC 50–90% | 17% | 17% |
+| mPAP ≥ 25 mmHg, FVC 50–90% | 17% | 17% |
 | Benchmarks met | 7 of 7 | 6 of 7 (DLCO ratio 0.85) |
-| PH, FVC < 50% | 45% | 35% |
+| mPAP ≥ 25 mmHg, FVC < 50%, pooled with the advanced cohort | 40% | 32% |
 
 `sub_gain` multiplies surfactant decline and the direct fibrosis hazard by 1 + sub_gain (1.5 − y) in the two outer rings of units, y = 0 at the base (`sim.subpleural_factor`). The pressure surfaces of the two patterns differ by 1 mmHg or less.
 
 ### 5.3 Altitude
 
-`--PB 585` (Mexico City). Hypoxic vasoconstriction is normalised to the alveolar PO₂ of each lung at baseline, so a healthy lung has the same mPAP at any barometric pressure. In disease, pressures differ by less than 1 mmHg from sea level (PH 16% against 19%); SaO₂ at the visit is 85% against 94%.
+`--PB 585` (Mexico City). Hypoxic vasoconstriction is normalised to the alveolar PO₂ of each lung at baseline, so a healthy lung has the same mPAP at any barometric pressure. In disease, pressures differ by less than 1 mmHg from sea level (mPAP ≥ 25 mmHg in 16% against 19%, FVC 50–90%); SaO₂ at the visit is 85% against 94%.
 
 ## 6. Pressure–flow response
 
@@ -178,7 +180,7 @@ Median (interquartile range) and proportion (95% bootstrap interval). The restin
 
 ### 7.1 Markers in the simulated cohorts
 
-`src/noninvasive.py`, tables S13–S15 (figure 5 of manuscript v21). The trajectories give resting SpO₂, arterial blood gases and the systolic pressure that echocardiography would estimate (mPAP = 0.61 sPAP + 2 mmHg, noise 8 mmHg). With measurement noise, the area under the ROC curve for a relevant lesion (effective severity ≥ 1) is 0.69 with FVC and DLCO, 0.72 with SpO₂, 0.74 with PaO₂, 0.77 with the alveolar–arterial gradient, 0.84 with echocardiographic pressure and 0.85 with both; for PH, 0.78, 0.84, 0.87, 0.87, 0.92 and 0.94. With an emulator of the simulator, the error of the estimated mPAP in held-out simulated cases falls from 4.2 to 2.2 mmHg. The web calculator (`index.html`) uses the simulated visits as reference in the same way. These tables use a gradient-boosted emulator and are those of the locked environment; with another version of scikit-learn they can differ in the last digit (0.68 for 0.69).
+`src/noninvasive.py`, tables S13–S15 (figure 5 of manuscript v21). The trajectories give resting SpO₂, arterial blood gases and the systolic pressure that echocardiography would estimate (mPAP = 0.61 sPAP + 2 mmHg, noise 8 mmHg). With measurement noise, the area under the ROC curve for a relevant lesion (effective severity ≥ 1) is 0.69 with FVC and DLCO, 0.72 with SpO₂, 0.74 with PaO₂, 0.77 with the alveolar–arterial gradient, 0.84 with echocardiographic pressure and 0.85 with both; for mPAP ≥ 25 mmHg, 0.78, 0.84, 0.87, 0.87, 0.92 and 0.94. With an emulator of the simulator, the error of the estimated mPAP in held-out simulated cases falls from 4.2 to 2.2 mmHg. The web calculator (`index.html`) uses the simulated visits as reference in the same way. These tables use a gradient-boosted emulator and are those of the locked environment; with another version of scikit-learn they can differ in the last digit (0.68 for 0.69).
 
 ### 7.2 Individual estimate in patients
 
@@ -187,7 +189,7 @@ Median (interquartile range) and proportion (95% bootstrap interval). The restin
 $$p(\text{visit}\mid\text{data})\;\propto\;\pi(\text{visit})\;p(\mathrm{FVC},\mathrm{DLCO}\mid\text{visit})\prod_k p(x_k\mid \mathrm{mPAP})$$
 
 - FVC and DLCO are required; their likelihood has the measurement noise (5 points) and the spread of the healthy baseline (13% and 15%).
-- Optional inputs x_k, in any combination: echocardiographic sPAP, pulmonary artery diameter on CT, log BNP, right ventricular fractional area change, right atrial area. Each is linear in mPAP with Gaussian noise, fitted on catheterised patients.
+- Optional inputs x_k, in any combination: echocardiographic sPAP, pulmonary artery diameter on CT, log BNP, right ventricular fractional area change, right atrial area, tricuspid S′, right ventricular mid-diameter. Each is linear in mPAP with Gaussian noise, fitted on catheterised patients.
 - The prior π gives the simulated visits the distribution of mPAP of the population in five classes (`--prior severity`). The reference is the cohort of the patient's tomographic pattern (`--reference pattern`).
 - Output: probability of PH, mPAP with a 90% interval, PVR, and the parts of the pressure due to the aged lung, the lung lost and the lesion, from the surface F.
 - SpO₂ and blood gases are not inputs. Catheterisation is used only to fit the measurement models and to score the estimate.
