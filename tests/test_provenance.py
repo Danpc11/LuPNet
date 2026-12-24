@@ -59,7 +59,7 @@ def test_partial_verification_does_not_replace_the_record(tmp_path, monkeypatch)
 def test_table_record(tmp_path):
     import table_checksums as tc
     R = pd.read_csv(tc.OUT, sep="\t")
-    assert len(R) == 27 and set(R.table[R["how"] == "numeric"]) == set(os.listdir(tc.REF))
+    assert len(R) == 30 and set(R.table[R["how"] == "numeric"]) == set(os.listdir(tc.REF))
     ref = os.path.join(tc.REF, "TableS13_detection.tsv"); D = pd.read_csv(ref, sep="\t")
     num = [c for c in D.columns if pd.api.types.is_numeric_dtype(D[c])]
     a = D.copy(); a[num[-1]] = a[num[-1]] + 0.005; a.to_csv(tmp_path / "a.tsv", sep="\t", index=False)

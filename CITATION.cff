@@ -49,8 +49,18 @@ keywords:
   - computational model
 references:
   - type: article
-    title: "An invariant endothelial flow signal across species"
+    title: "Metabolic cost sets the shear stress profile of optimal vascular trees"
     authors:
+      - family-names: "Vázquez-Victorio"
+        given-names: "Genaro"
+      - family-names: "Hernández-Lemus"
+        given-names: "Enrique"
+      - family-names: "Cervera"
+        given-names: "Alejandra"
+      - family-names: "Gómez-Romero"
+        given-names: "L."
+      - family-names: "Tovar"
+        given-names: "Hugo"
       - family-names: "Pérez-Calixto"
         given-names: "Daniel"
     year: 2026

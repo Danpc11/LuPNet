@@ -11,7 +11,7 @@
 #   WHAT=3d bash scripts/cohorts_local.sh               # the manuscript and lesion-location cohorts in the 3D lung
 #   WHAT=rv bash scripts/cohorts_local.sh               # the manuscript and pattern cohorts with the ventricle calibrated to patients (EDV_max 152 mL)
 #   WHAT=mechanism bash scripts/cohorts_local.sh        # altF and altF_cdmx: lesion proportional to the extent of fibrosis
-#   WHAT=scar bash scripts/cohorts_local.sh             # scar-only lesion 5.8 times more severe (data/scar_severity.tsv)
+#   LIMIT=60 WHAT=scar bash scripts/cohorts_local.sh    # scar-only lesion 5.8 times more severe; the article uses the first 60 cases (data/scar_severity.tsv)
 #   WHAT=ageing bash scripts/cohorts_local.sh           # the calibrated cohort without vascular ageing and with 0.5 and 1.5 times the offset (data/ageing_sensitivity.tsv)
 #   WHAT=paired bash scripts/cohorts_local.sh           # the calibrated cohort without any lesion: same fibrosis, for paired comparisons
 #   WHAT=severe bash scripts/cohorts_local.sh           # severe lesions only, by pattern: reference visits of 45 to 65 mmHg for the individual estimate

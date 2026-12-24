@@ -21,11 +21,11 @@ Two results answer it.
 
 $$\tau^* = \tau_0\, r^{\,b-1}\,\ell^{\,(b-1)/2}, \qquad S=\bar\tau\,[1+w_1\,\varphi_1\,G(\alpha)]$$
 
-The law, its exponent and the weight of the pulsatile term are derived and tested across species in [Pérez-Calixto et al., bioRxiv 2026](https://doi.org/10.64898/2026.09.29.755319) ([InFlow](https://github.com/Danpc11/InFlow)).
+The law is derived in [Vázquez-Victorio et al., bioRxiv 2026](https://doi.org/10.64898/2026.09.29.755319); the weight of the pulsatile term and the exponent of systemic arteries come from [InFlow](https://github.com/Danpc11/InFlow) (manuscript in revision).
 
 Fitted to the human pulmonary arterial tree (Huang et al. 1996, 16 orders from 20 µm to 3 cm) with one free scale and exponent b = 0.90, the law predicts the diameters within 14%; applied to the venous tree without refitting, within 16% with a venous pulsatility φ₁ = 0.4 (27% and 32% with φ₁ = 0 and 0.8). In the lung model the scale is fixed on the main pulmonary artery and b = 0.925; the explicit arterial generations then match the measured ones within 6%, and, with the capillary and venular resistances of the reference calibration, the healthy mean pulmonary artery pressure is 14.8 mmHg with 1,024 units and default parameters (14.3 mmHg with the 256 units and calibrated parameters of the cohorts) (the law sets about half of the pressure drop; [THEORY.md](THEORY.md) §2.4).
 
-**2. Fibrosis alone does not produce pulmonary hypertension; a vascular lesion does.** In in silico IPF cohorts, tissue loss alone keeps mPAP below about 19 mmHg in mild-to-moderate disease and ties it tightly to FVC (r = −0.92), unlike patients. Adding a lesion of the small arteries in 70% of the simulated cases, mostly mild, with an associated capillary loss, reproduces all seven targets of mild-to-moderate IPF inside their 95% intervals (200 simulated cases):
+**2. Fibrosis alone produces at most mild pulmonary hypertension, in advanced disease, and it amplifies the effect of a vascular lesion.** Without a lesion no case with FVC ≥ 50% exceeds 20 mmHg; 38 of 87 with lower FVC do, none reaches 25 mmHg, and none exceeds 20 without vascular ageing, which is an assumption (`src/ageing_sensitivity.py`). For the same severity, the pressure added by a lesion is about 10% higher for every 10 points of FVC lost, with and without ageing (`src/robustness_checks.py`). In in silico IPF cohorts, tissue loss alone keeps mPAP below about 19 mmHg in mild-to-moderate disease and ties it tightly to FVC (r = −0.92), unlike patients. Adding a lesion of the small arteries in 70% of the simulated cases, mostly mild, with an associated capillary loss, reproduces all seven targets of mild-to-moderate IPF inside their 95% intervals (200 simulated cases):
 
 | | Model | 95% CI | Patients |
 |---|---|---|---|
@@ -49,9 +49,9 @@ These seven numbers were fitted with five vasculopathy parameters. Not fitted: t
 | Inside the scar only | 1 of 7 | −0.19 | 0% | 0% | 0% |
 | Patients | | ≈ 0 | 46% | ≈ 9% | |
 
-A lesion confined to the scar produces no mPAP ≥ 25 mmHg in 200 simulated cases (highest 23.9 mmHg; blood bypasses the scar). With the 2022 definition (mPAP > 20 mmHg) 51 of the 200 exceed the threshold, 41 of the 140 with the lesion and 10 of the 60 without it; against the same 200 cases simulated with the same fibrosis and no lesion (`src/paired_lesion.py`, table S29), the scar-only lesion adds a median of 0.19 mmHg (interquartile range 0.07 to 0.49; highest 2.24) and moves 13 of the 140 across 20 mmHg, all with FVC < 50%. Without any lesion no case reaches 25 mmHg (highest 22.5) and 38 of 200 exceed 20 mmHg, all with FVC < 50%; the diffuse lesion adds a median of 5.1 mmHg (2.0 to 9.1; highest 41.6), and every one of its 59 cases with mPAP ≥ 25 mmHg is below 25 without the lesion. The percentages of this table are for mPAP ≥ 25 mmHg. A lesion that spreads from the scar produces PH that follows lung function and triples severe PH in advanced disease. A minor share of the lesion can therefore be a local consequence of fibrosis; the rest sits in preserved lung and is not proportional to the extent of fibrosis.
+A lesion confined to the scar produces no mPAP ≥ 25 mmHg in 200 simulated cases (highest 23.9 mmHg; blood bypasses the scar). With the 2022 definition (mPAP > 20 mmHg) 51 of the 200 exceed the threshold, 41 of the 140 with the lesion and 10 of the 60 without it; against the same 200 cases simulated with the same fibrosis and no lesion (`src/paired_lesion.py`, table S29), the scar-only lesion adds a median of 0.19 mmHg (interquartile range 0.07 to 0.49; highest 2.24) and moves 13 of the 140 across 20 mmHg, all with FVC < 50%. Without any lesion no case reaches 25 mmHg (highest 22.5) and 38 of 200 exceed 20 mmHg, all with FVC < 50%; the diffuse lesion adds a median of 5.0 mmHg (2.0 to 9.1; highest 41.5), and every one of its 59 cases with mPAP ≥ 25 mmHg is below 25 without the lesion. The percentages of this table are for mPAP ≥ 25 mmHg. A lesion that spreads from the scar produces PH that follows lung function and triples severe PH in advanced disease. A minor share of the lesion can therefore be a local consequence of fibrosis; the rest sits in preserved lung and is not proportional to the extent of fibrosis.
 
-**4. The same holds for the UIP and the fibrotic NSIP pattern, and at altitude.** With a subpleural, basal, honeycombing pattern (UIP) or a homogeneous one without honeycombing (NSIP), PH in mild-to-moderate disease is 17% in both and the pressure of a given lesion differs by 1 mmHg or less. At the barometric pressure of Mexico City (585 mmHg) pressures change by less than 1 mmHg; blood gases do change.
+**4. The findings are preserved with the UIP and the fibrotic NSIP pattern, and at altitude.** With a subpleural, basal, honeycombing pattern (UIP) or a homogeneous one without honeycombing (NSIP), mPAP ≥ 25 mmHg in mild-to-moderate disease is 17% in both and the pressure of a given lesion differs by 1 mmHg or less. In advanced disease (FVC < 50%) it is less frequent: 40% with UIP and 32% with NSIP, against 48% with the calibrated pattern. At the barometric pressure of Mexico City (585 mmHg) pressures change by less than 1 mmHg; blood gases do change.
 
 **Uncertainty of the lesion parameters.** The seven benchmarks constrain the three parameters of the lesion only loosely (`src/parameter_uncertainty.py`, tables S27–S28): the proportion of cases with a lesion is 0.57 to 0.94 (calibrated 0.70) and the median severity 0.73 to 2.26 (calibrated 1.5), with a correlation of −0.87 between them (fewer and more severe lesions fit as well as more and milder ones); the spread of the severity and the time constant of the lesion (1, 2 or 3 years: 33, 35 and 32% of the evidence) are not identified. With the parameters drawn from that distribution in every bootstrap resample, PH (mPAP ≥ 25 mmHg) in mild-to-moderate disease is 18.6% (95% interval 9.2 to 27.3; with fixed parameters 11.8 to 25.5), mPAP > 20 mmHg 46% (35 to 60), PH with FVC < 50% 48% (38 to 59) and mPAP > 40 mmHg there 8% (2 to 16); the intervals are 1.0 to 1.6 times as wide and the seven benchmarks and the two of advanced disease stay inside. What the cases without lesion show does not depend on these parameters. Not covered: the parameters of the fibrosis, the ageing offset and the capillary cap.
 
@@ -103,21 +103,21 @@ print(L.base_state["vs"]["PPA"])                 # mean pulmonary artery pressur
 
 ## Reproducing the manuscript
 
-*A vascular contribution to pulmonary hypertension in idiopathic pulmonary fibrosis* (in preparation). The cohorts used in the paper are included as `results/ph_cohorts/big2.tsv.gz` (calibrated, 200 cases), `adv2.tsv.gz` (advanced disease, 60) and `altF.tsv.gz` (vasculopathy linked to fibrosis, 100), together with the two cohorts without vasculopathy (`hom.tsv.gz`, 60 cases; `het.tsv.gz`, 38 cases with variable vascular responses), so figures and tables can be rebuilt without re-running the simulations. All cohorts use a 256-unit tree:
+*LuPNet: a virtual lung model of pulmonary hypertension in interstitial lung disease* (in preparation). The cohorts used in the paper are included as `results/ph_cohorts/big2.tsv.gz` (calibrated, 200 cases), `adv2.tsv.gz` (advanced disease, 60) and `altF.tsv.gz` (vasculopathy linked to fibrosis, 100), together with the two cohorts without vasculopathy (`hom.tsv.gz`, 60 cases; `het.tsv.gz`, 38 cases with variable vascular responses), so figures and tables can be rebuilt without re-running the simulations. All cohorts use a 256-unit tree:
 
 ```bash
-python src/make_figures_story.py      # Figures 1-6 of the article (add --clinical FILE for Figure 5 and Figure 6D-F; legends in docs/FIGURES.md)
+python src/make_figures_story.py      # Figure1-6 (add --clinical FILE for Figure5 and Figure6D-F; docs/FIGURES.md gives the number of each figure and table in the article)
 python src/make_figures_erj.py        # figures 1-4 of manuscript v21 (V21_Figure1-4) and Table 1 -> results/figures/
 python src/supplement_tables.py       # Supplementary tables S2, S4, S5 and the fibrosis-only cohorts -> results/figures/
 python src/noninvasive.py             # V21_Figure5 and tables S13-S15 (echocardiography, blood gases, emulator)
 python src/manuscript_numbers.py      # numbers quoted in the text and table S11
 python src/validate_calculator.py     # calculator validation
-python src/exercise_response.py analyze   # table S16 and V21_Figure6 (pressure-flow response of 70 cases; Figure 6A-B of the article)
+python src/exercise_response.py analyze   # table S16 and V21_Figure6 (pressure-flow response of 70 cases; Figure6A-B)
 python src/tree_size.py analyze           # table S6 (256 against 1,024 units, 12 cases)
 python src/sensitivity.py --ref big2 --tags tau1.0 tau3.0 pv0.50 pv0.85 --labels 'T_les 1 y' 'T_les 3 y' '70% to 50%' '70% to 85%'   # table S17, figure S2
 ```
 
-Supplementary tables carry the numbers of the online supplement. Up to version 0.3.14 the repository used its own numbering; the correspondence is
+Tables keep the numbers of the full supplement of version 0.4.0; the article uses a shorter one, and docs/FIGURES.md gives the correspondence. Up to version 0.3.14 the repository used its own numbering; the correspondence is
 
 | Content | Supplement and v0.4.0 | Up to v0.3.14 |
 |---|---|---|
@@ -168,6 +168,8 @@ All cohorts use a 256-unit tree and, within a family, the same seeds, so a diffe
 | `tau1.0`, `tau3.0` | Time constant of the lesion 1 and 3 years | `--tau 1.0`, `--tau 3.0` |
 | `pv0.50`, `pv0.85` | Lesion in 50% and 85% of the cases | `--p_vasc 0.50`, `--p_vasc 0.85` |
 
+Other cohorts of the article are not shipped; their final pressures are in `data/paired_lesion.tsv` (`WHAT=paired`), `data/scar_severity.tsv` (`LIMIT=60 WHAT=scar`) and `data/ageing_sensitivity.tsv` (`WHAT=ageing`).
+
 `scripts/cohorts_local.sh` regenerates the last six families on the cores of one machine without a scheduler (`WHAT=patterns`, `advanced`, `altitude`, `location` or `sensitivity`; about 25 to 60 s of one core per case, resumable).
 
 ## Repository
@@ -192,7 +194,9 @@ All cohorts use a 256-unit tree and, within a family, the same seeds, so a diffe
 | `src/schematics.py`, `src/graphical_abstract.py` | Drawings of the lung, the units and the arteriole used in the figures; graphical abstract |
 | `src/extent_of_fibrosis.py` | Table S31: lung lost in simulated cases with and without PH |
 | `src/ageing_sensitivity.py` | Table S32: pressures without vascular ageing and with 0.5 and 1.5 times its effect |
+| `src/sensing_sensitivity.py` | Pressures with mean shear only and with the exponent of systemic arteries, in 20 paired cases (`data/sensing_sensitivity.tsv`) |
 | `src/robustness_checks.py` | Checks quoted in the article: amplification by fibrosis, patterns, interaction in the parts of the pressure, influence of each patient without PH |
+| `src/make_figure_model.py` | Technical diagram of the model: network, elements of a unit and sequence of the calculation |
 | `src/make_figure_uncertainty.py` | Figure of the paired cases and the uncertainty of the lesion parameters |
 | `src/make_figure_estimate.py` | Figure of the individual estimate and table S30; needs the clinical file |
 | `src/sensitivity.py` | Benchmarks recomputed across cohorts generated at other values of the lesion time constant and of the proportion of cases carrying a lesion (Table S17, Figure S2) |
@@ -200,7 +204,7 @@ All cohorts use a 256-unit tree and, within a family, the same seeds, so a diffe
 | `src/exercise_response.py` | Pressure–flow response at imposed cardiac output (table S16, V21_Figure6); `results/figures/pressure_flow_cases.tsv` holds every case |
 | `src/tree_size.py` | The same cases with 256 and 1,024 units (table S6); `results/figures/tree_size_cases.tsv` |
 | `data/README.md`, `CITATION.cff` | Provenance of the morphometric tables and the parameter file; how to cite |
-| `src/make_figures_story.py` | Figures 1–6 of the article, on one grid and one palette; legends in `docs/FIGURES.md`. Figure 5 and Figure 6D–F need `--clinical` |
+| `src/make_figures_story.py` | `Figure1`–`Figure6`, on one grid and one palette; legends in `docs/FIGURES.md`. Figure 5 and Figure 6D–F need `--clinical` |
 | `src/cohort_manifest.py`, `data/cohorts_manifest.tsv` | Command, seeds, code version and md5 of every cohort; `--check` verifies them |
 | `src/table_checksums.py`, `data/table_checksums.tsv`, `data/reference_tables/` | Record of the tables of `run_all.sh` in the locked environment; `--check` compares 21 exactly and the three emulator tables (S13–S15) within a tolerance |
 | `src/verify_cohorts.py` | Simulates the cases again from the manifest and compares them with the stored cohorts (`data/cohorts_verification.tsv`) |
@@ -222,14 +226,14 @@ All cohorts use a 256-unit tree and, within a family, the same seeds, so a diffe
 
 The simulated cohorts, the code and every derived table are in this repository. The clinical data are not: tables S22–S24, Figure 5, Figure 6D–F and the patients row of table S26 need a clinical file passed with `--clinical` (columns in `noninvasive_tool.COLS`; `data/synthetic_patients.tsv` has the same layout with synthetic rows; what is computed from it goes to `results/synthetic/` and its figures carry a watermark). Tables S1 and S3 of the supplement are not produced by a script: S1 comes from the companion preprint and S3 lists the parameters of `data/calibrated_ipf_params.json`. `TableS_fibrosis_only.tsv` holds the numbers of the cohorts without lesion quoted in the text.
 
-Two sets of figures are produced. `Figure1`–`Figure6` (`make_figures_story.py`) are the figures of the article. `V21_Figure1`–`V21_Figure6` are those of manuscript v21, kept because the regression test and the audit refer to them.
+Two sets of figures are produced. `Figure1`–`Figure6` (`make_figures_story.py`), `Figure_estimate`, `Figure_model` and `Figure_uncertainty` are those of the article (correspondence in `docs/FIGURES.md`). `V21_Figure1`–`V21_Figure6` are those of manuscript v21, kept because the regression test and the audit refer to them.
 
 ## Limitations
 
 - The lesion is a resistance added to the arteriole, not a cellular mechanism; its parameters were chosen against the mild-to-moderate benchmarks. Advanced disease, the pressure–flow response and the patients are out of sample.
 - Pre-capillary pulmonary hypertension only; alveolar ventilation is fixed, so blood gases are not used for the individual estimate.
 - The arterial morphometry comes from the casts of one lung; the exponent b has no confidence interval. The pulsatility of the pulmonary artery is an effective value.
-- The vessels of the calibrated lung are aged: without fibrosis it sits at 16.5 mmHg.
+- The vessels of the calibrated lung are aged, by an offset without direct measurement: without fibrosis it sits at 16.5 mmHg, and without ageing no case with fibrosis alone exceeds 20 mmHg.
 - The individual estimate was evaluated in one cohort, referred for suspected PH.
 
 The full list is in [THEORY.md](THEORY.md), section 8.

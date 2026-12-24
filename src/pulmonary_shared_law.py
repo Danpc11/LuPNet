@@ -46,14 +46,14 @@ for lab, phi, damp in (("pulsatile phi1=0.8, undamped", 0.8, 0), ("pulsatile phi
                        ("pulsatile phi1=0.5", 0.5, 0), ("pulsatile phi1=1.6", 1.6, 0), ("mean-only", 0.0, 0)):
     res = [fit(b, phi, damp) for b in bgrid]
     rms = np.array([r[0] for r in res]); ib = int(rms.argmin())
-    i1 = int(np.where(np.isclose(bgrid, 1.0))[0][0]); i675 = int(np.where(np.isclose(bgrid, 0.675))[0][0])
+    i1 = int(np.where(np.isclose(bgrid, 1.0))[0][0])
     rows.append(dict(model=lab, best_b=bgrid[ib], rms_log10D_best=round(rms[ib], 4), factor_best=round(10 ** rms[ib], 3),
-                     rms_at_b0675=round(rms[i675], 4), rms_at_b1=round(rms[i1], 4)))
+                     rms_at_b074=round(fit(0.74, phi, damp)[0], 4), rms_at_b1=round(rms[i1], 4)))
     print(rows[-1], flush=True)
 R = pd.DataFrame(rows)
 os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results'), exist_ok=True); R.to_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'pulmonary_shared_law.tsv'), sep='\t', index=False)
-# per-order comparison at the main model, b = 0.675 and best b
-for b in (0.675, float(R.iloc[0].best_b), 1.0):
+# per-order comparison at the main model, b = 0.74 (systemic arteries) and best b
+for b in (0.74, float(R.iloc[0].best_b), 1.0):
     _, t0 = fit(b, 0.8 if b != 1.0 else 0.0, 0)
     D = predict(b, t0, 0.8 if b != 1.0 else 0.0, 0)
     print(f"b={b}: order  D_meas(mm)  D_pred(mm)")

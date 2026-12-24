@@ -27,8 +27,12 @@ Table numbers are those of the online supplement.
 - `src/ageing_sensitivity.py` and `WHAT=ageing` (table S32, `data/ageing_sensitivity.tsv`): without vascular ageing no case without lesion exceeds 20 mmHg (0 of 87 with FVC < 50%; 38 with the reference value); the pressure added by the lesion does not change. `ph_cohort.py run` takes `--age_M` and `--age_sigma`.
 - `src/make_figure_uncertainty.py`: supplementary figure of the paired cases and the lesion parameters.
 - Figures: lower canvases, one typeface, no overlapping legends, p-values as in the text; the published correlation of mPAP with FVC in Figure 3C is 0.05 (it was drawn at 0). THEORY.md 4.2 gives the pressure surface of the pinned environment.
+- README, THEORY.md 7.2 and docs/FIGURES.md follow the article: PH as mPAP > 20 mmHg in the validation of the individual estimate, results of fibrosis alone, patterns in advanced disease, place of every figure and table. Tables S31 and S32 are built by `run_all.sh` and checked.
+- `src/make_figure_model.py`: technical diagram of the model.
 - `src/robustness_checks.py`: amplification of the lesion by fibrosis with and without vascular ageing, paired differences between patterns, interaction in the parts of the pressure, and area under the curve without each patient without PH.
 - Table S31: the rows of FVC 50-90% use the 200 cases, as table S25 (114 spreading cases, not 116).
+- Systemic exponent updated from 0.675 to 0.74 (Figure 1B, 1D; THEORY.md). `src/sensing_sensitivity.py`, `data/sensing_sensitivity.tsv`: 20 paired cases with mean shear only and with the systemic exponent.
+- Reference of the shear rule corrected: title and authors of the preprint 10.64898/2026.09.29.755319.
 
 ## 0.4.0 (2026-11)
 

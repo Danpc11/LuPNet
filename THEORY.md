@@ -22,7 +22,7 @@ For a tree that minimizes viscous dissipation at a fixed maintenance cost, with 
 
 $$\tau^*=\tau_0\,r^{\,b-1}\,\ell^{\,(b-1)/2}$$
 
-where r is the lumen radius and ℓ the segment length. b = 1 is Murray's law (uniform shear). The law, the exponent b and the weight w₁ are derived and tested across species in Pérez-Calixto et al., *An invariant endothelial flow signal across species*, bioRxiv 2026 (https://doi.org/10.64898/2026.09.29.755319; code at https://github.com/Danpc11/InFlow). The local rule
+where r is the lumen radius and ℓ the segment length. b = 1 is Murray's law (uniform shear). The law is derived in Vázquez-Victorio et al., *Metabolic cost sets the shear stress profile of optimal vascular trees*, bioRxiv 2026 (https://doi.org/10.64898/2026.09.29.755319). The weight w₁ and the exponent of systemic arteries across mammals (b = 0.74, 95% CI 0.64–0.81) come from Pérez-Calixto et al., manuscript in revision (code at https://github.com/Danpc11/InFlow). The local rule
 
 $$\frac{d\ln r}{dt}=\kappa\left(\frac{S}{\tau^*}-1\right)$$
 
@@ -48,7 +48,7 @@ Huang et al. (1996) give, for 15 orders of human pulmonary arteries, the number 
 | Mean shear only | 0.825 | factor 1.14 |
 | Murray (b = 1, mean only) | – | factor 1.26 |
 
-With b = 0.675, the exponent fitted to systemic arteries across mammals, the predicted main pulmonary artery is twice its real size. The arterial law (b = 0.90) applied unchanged to the 15 venous orders predicts their diameters within a factor 1.16 (venous φ₁ = 0.4). In these morphometric tests τ₀ is a free scale fitted by least squares in log D over the 16 orders, with the apparent viscosity of each order. Integrated in the lung model (`law="shared"`, b = 0.925, inside the flat region of the error profile: factor 1.136 vs 1.135 at b = 0.90) τ₀ is instead fixed by the radius of the main pulmonary artery and μ = 3.5 mPa s; the explicit arterial generations then match Huang with a geometric error factor of 1.06 (largest deviation 8.2%), and the healthy mean pulmonary artery pressure is 14.8 mmHg with 1,024 units and default parameters, 14.6 with 256 units and default parameters, and 14.3 with the 256 units and calibrated parameters of the cohorts, which is the healthy lung every simulated case starts from (per-vessel law, calibrated: 14.0). The law sets the arterial conduits, the venous conduits and the terminal sub-tree, 47% of the healthy pressure drop (0.32 + 0.67 + 2.13 mmHg of 6.6, 256 units, default parameters); the capillary sheet (2.10) and the venules (1.39) keep the resistances of the reference calibration, `dP0` × `split` (table S18). The healthy mPAP is therefore an output of the law for its arterial half and an input for the rest. With gravity (`perf_grav`, the setting of the cohorts) one common factor rescales the terminal arteriole, the capillary sheet and the venule so that the healthy pressure drop is `dP0` = 6 mmHg (`_calibrate_west`): the terminal resistance is then 0.94 of the value of the law, and the healthy pressure of the cohorts is a calibrated quantity.
+With b = 0.74, the exponent fitted to systemic arteries across mammals, the predicted main pulmonary artery is 47 mm, 1.6 times its measured size. The pulsatile term does not improve the fit of this tree: with mean shear only the error is 1.14 at b = 0.825. In 20 calibrated cases simulated with that law and nothing refitted, the final mPAP is 1.9 mmHg lower (median; range 0.7 to 7.5) and keeps its order between cases (r = 0.99); with the systemic exponent the healthy mPAP is 16.8 mmHg and 12 of the 20 cases become non-viable before the stage of the reference (`src/sensing_sensitivity.py`). The arterial law (b = 0.90) applied unchanged to the 15 venous orders predicts their diameters within a factor 1.16 (venous φ₁ = 0.4). In these morphometric tests τ₀ is a free scale fitted by least squares in log D over the 16 orders, with the apparent viscosity of each order. Integrated in the lung model (`law="shared"`, b = 0.925, inside the flat region of the error profile: factor 1.136 vs 1.135 at b = 0.90) τ₀ is instead fixed by the radius of the main pulmonary artery and μ = 3.5 mPa s; the explicit arterial generations then match Huang with a geometric error factor of 1.06 (largest deviation 8.2%), and the healthy mean pulmonary artery pressure is 14.8 mmHg with 1,024 units and default parameters, 14.6 with 256 units and default parameters, and 14.3 with the 256 units and calibrated parameters of the cohorts, which is the healthy lung every simulated case starts from (per-vessel law, calibrated: 14.0). The law sets the arterial conduits, the venous conduits and the terminal sub-tree, 47% of the healthy pressure drop (0.32 + 0.67 + 2.13 mmHg of 6.6, 256 units, default parameters); the capillary sheet (2.10) and the venules (1.39) keep the resistances of the reference calibration, `dP0` × `split` (table S18). The healthy mPAP is therefore an output of the law for its arterial half and an input for the rest. With gravity (`perf_grav`, the setting of the cohorts) one common factor rescales the terminal arteriole, the capillary sheet and the venule so that the healthy pressure drop is `dP0` = 6 mmHg (`_calibrate_west`): the terminal resistance is then 0.94 of the value of the law, and the healthy pressure of the cohorts is a calibrated quantity.
 
 ## 3. Vascular lesion
 
@@ -192,32 +192,33 @@ $$p(\text{visit}\mid\text{data})\;\propto\;\pi(\text{visit})\;p(\mathrm{FVC},\ma
 - Output: probability of PH, mPAP with a 90% interval, PVR, and the parts of the pressure due to the aged lung, the lung lost and the lesion, from the surface F.
 - SpO₂ and blood gases are not inputs. Catheterisation is used only to fit the measurement models and to score the estimate.
 
-Patients: 47 adults with fibrosing interstitial lung disease and right heart catheterisation at one centre in Mexico City, referred for suspected PH; 43 with FVC, DLCO and mPAP (22 NSIP, 9 UIP, 12 other patterns; 31 with mPAP ≥ 25 mmHg). r(mPAP, FVC) = 0.05 (n = 47) and r(mPAP, DLCO) = −0.28 (n = 43); 6 of 9 patients with FVC ≥ 70% have PH.
+Patients: 47 adults with fibrosing interstitial lung disease and right heart catheterisation at one centre in Mexico City, referred for suspected PH; 43 with FVC, DLCO and mPAP (22 NSIP, 9 UIP, 12 other patterns; 31 with mPAP ≥ 25 mmHg). r(mPAP, FVC) = 0.05 (n = 47) and r(mPAP, DLCO) = −0.28 (n = 43); of the 9 patients with FVC ≥ 70%, 8 have mPAP > 20 mmHg and 6 have 25 mmHg or more.
 
-Repeated 5-fold cross-validation (20 repeats; measurement models and prior from the training folds):
+Repeated 5-fold cross-validation (20 repeats; measurement models and prior from the training folds). PH is mPAP > 20 mmHg (39 of 43):
 
-| Inputs | AUC, mPAP ≥ 25 (range over repeats) | Error of mPAP, mmHg | Logistic regression, AUC (complete cases) |
-|---|---|---|---|
-| FVC + DLCO | 0.70 (0.66–0.72) | 9.9 | 0.64 (43) |
-| + echocardiographic sPAP | 0.72 (0.69–0.75) | 9.8 | 0.70 (43) |
-| + BNP | 0.72 (0.68–0.76) | 9.9 | 0.68 (42) |
-| + pulmonary artery diameter | 0.82 (0.78–0.84) | 8.9 | 0.86 (42) |
-| + pulmonary artery diameter + BNP | 0.83 (0.80–0.85) | 8.9 | 0.82 (41) |
-| + all optional inputs | 0.86 (0.83–0.87) | 8.6 | 0.90 (34) |
+| Inputs | AUC, PH (range over repeats) | AUC, mPAP ≥ 25 | Error of mPAP, mmHg | Logistic regression, AUC for PH (complete cases) |
+|---|---|---|---|---|
+| FVC + DLCO | 0.86 (0.83–0.89) | 0.70 | 9.8 | 0.64 (43) |
+| + echocardiographic sPAP | 0.89 (0.86–0.93) | 0.72 | 9.7 | 0.79 (43) |
+| + BNP | 0.89 (0.86–0.92) | 0.73 | 9.7 | 0.65 (42) |
+| + pulmonary artery diameter (minimum set) | 0.97 (0.95–0.99) | 0.82 | 8.9 | 0.88 (42) |
+| + pulmonary artery diameter + BNP | 0.97 (0.95–0.99) | 0.82 | 8.9 | 0.82 (41) |
+| + the five optional inputs | 0.98 (0.96–0.99) | 0.86 | 8.6 | 0.76 (34) |
+| Compact set (pulmonary artery diameter, BNP, tricuspid S′, RV mid-diameter) | 0.96 (0.92–0.97) | 0.84 | 8.2 | 0.82 (38) |
 
-The 90% interval covers 72–77% of the patients. With the calibrated cohort or the mixed-lesion cohort as reference the AUC changes by 0.01 or less; with the field cohort it is 0.82 with all inputs. Measurement models: pulmonary artery diameter 0.25 mm per mmHg (SD 4.0 mm), echocardiographic sPAP 0.42 mmHg per mmHg (SD 16.5 mmHg).
+Only four patients have no PH. Without each of them in turn, the AUC for PH is 0.96–0.99 with the minimum set and 0.82–0.97 with FVC and DLCO (`src/robustness_checks.py`); the gain from the pulmonary artery diameter is 0.12 (0.00 to 0.34, p = 0.25). The 90% interval, which includes the discrepancy between model and patients, covers 85–91% of the patients. The interaction between fibrosis and lesion belongs to the part of the lesion (median 1.1 mmHg, 9% of that part). Measurement models: pulmonary artery diameter 0.25 mm per mmHg (SD 4.0 mm), echocardiographic sPAP 0.42 mmHg per mmHg (SD 16.5 mmHg).
 
 ## 8. Limitations
 
 - The lesion is a resistance added to the arteriole, not a cellular mechanism; its five parameters were chosen against the mild-to-moderate benchmarks. Advanced disease, the pressure–flow response and the patients are out of sample.
 - Pre-capillary pulmonary hypertension only: the left atrial pressure is fixed.
 - Alveolar ventilation is fixed (4.2 L/min; 16 breaths/min, 0.41 L); a quarter of the calibrated cases are hypercapnic, which lowers their PaO₂ and alveolar–arterial gradient (section 7.1). Blood gases at altitude have no ventilatory response or acclimatisation.
-- The vessel ageing offset (`age_M = 0.3`) has no measured anchor; it adds 2.2 mmHg to every case.
+- The vessel ageing offset (`age_M = 0.3`) has no measured anchor; it adds 2.2 mmHg to every case. Without it no case with fibrosis alone exceeds 20 mmHg (table S32).
 - Conduit arteries inside scar remodel freely to their shear target (`remodel_conduits = True`).
 - Fibrotic and honeycomb units keep 15% of normal compliance; FVC is a linear approximation of the pressure–volume curve. The DLCO–FVC relation of the model is tighter than in patients.
 - The arterial morphometry is from one lung; b has no interval. The pulsatility of the pulmonary artery is an effective value.
-- The individual estimate was evaluated in one cohort, referred for suspected PH (12 patients without PH) and mostly connective-tissue disease; no thresholds are proposed.
+- The individual estimate was evaluated in one cohort, referred for suspected PH (4 patients with mPAP of 20 mmHg or less, 12 below 25) and mostly connective-tissue disease; no thresholds are proposed.
 
 ## References
 
-Feaver RE, Gelfand BD, Blackman BR (2013) Nat Commun 4:1525. · Huang W, Yen RT, McLaurine M, Bledsoe G (1996) J Appl Physiol 81:2123–2133. · Pérez-Calixto D, et al. (2026) bioRxiv, doi:10.64898/2026.09.29.755319. · Raghu G, et al. (2015) Eur Respir J 46:1370–1377. · Shorr AF, et al. (2007) Eur Respir J 30:715–721. · Singhal S, et al. (1973) Circ Res 33:190–197. · Womersley JR (1955) J Physiol 127:553–563. · Zisman DA, et al. (2007) Respir Med 101:2153–2159.
+Feaver RE, Gelfand BD, Blackman BR (2013) Nat Commun 4:1525. · Huang W, Yen RT, McLaurine M, Bledsoe G (1996) J Appl Physiol 81:2123–2133. · Vázquez-Victorio G, et al. (2026) bioRxiv, doi:10.64898/2026.09.29.755319. · Raghu G, et al. (2015) Eur Respir J 46:1370–1377. · Shorr AF, et al. (2007) Eur Respir J 30:715–721. · Singhal S, et al. (1973) Circ Res 33:190–197. · Womersley JR (1955) J Physiol 127:553–563. · Zisman DA, et al. (2007) Respir Med 101:2153–2159.

@@ -24,11 +24,17 @@ python3 src/make_supplement_figures.py        # Figure S1 and tables S8-S12 (lun
 python3 src/noninvasive.py                    # V21_Figure5 and tables S13-S15 (echocardiography, blood gases, emulator)
 python3 src/sensitivity.py --ref big2 --tags tau1.0 tau3.0 pv0.50 pv0.85 --labels 'T_les 1 y' 'T_les 3 y' '70% to 50%' '70% to 85%'   # table S17, figure S2
 python3 src/make_figures_story.py             # Figure1-6 of the article (add --clinical FILE for Figure 5 and Figure 6D-F)
+python3 src/make_figure_model.py              # Figure_model: technical diagram of the model
 python3 src/manuscript_numbers.py            # numbers quoted in the text and table S11
 python3 src/lesion_location.py                # tables S25-S26: where the lesion sits (add --clinical FILE for the patients row)
 # python3 src/noninvasive_tool.py --clinical FILE   # tables S22-S24: individual estimate; needs the clinical file, not in the repository
 python3 src/parameter_uncertainty.py          # tables S27-S28: uncertainty and identifiability of the lesion parameters, by weighting the simulated cases
 python3 src/paired_lesion.py                  # table S29: pressure added by the lesion, every case against its pair without lesion (data/paired_lesion.tsv)
+python3 src/scar_severity.py                  # scar-only lesion 5.8 times more severe (data/scar_severity.tsv)
+python3 src/sensing_sensitivity.py            # mean shear only and systemic exponent, 20 paired cases (data/sensing_sensitivity.tsv)
+python3 src/ageing_sensitivity.py             # table S32: influence of the ageing of the vessels (data/ageing_sensitivity.tsv)
+python3 src/extent_of_fibrosis.py             # table S31: lung lost in cases with and without PH
+python3 src/make_figure_uncertainty.py        # Figure_uncertainty: paired cases and lesion parameters
 python3 src/audit_extra.py                    # tables S18-S21: pressure decomposition, aged baseline, lesion saturation, phenotype robustness
 python3 src/fit_calculator.py                 # data/virtual_ph_cohort.tsv and results/ph_calculator.json
 python3 src/validate_calculator.py            # calculator validation on held-out simulated cases; data/calculator_validation.tsv

@@ -1,5 +1,22 @@
 # Figures of the article
 
+Files keep their own names; this is their place in the article.
+
+| Article | File or table of the repository |
+|---|---|
+| Figures 1, 2, 3 | `Figure1`, `Figure2`, `Figure3` |
+| Figure 4 | `Figure5` |
+| Figure 5 | `Figure_estimate` |
+| Figures S1, S2, S3 | `Figure_model`, `Figure_uncertainty`, `Figure4` |
+| Not in the article | `Figure6` |
+| Table 1; Table 3 | S25; S22 |
+| Table S1; S2; S3 | S2; `data/cohorts_manifest.tsv`; THEORY.md 4.2 |
+| Table S4; S5; S6; S7; S8 | S29; S31; S32; S27; S17 |
+| Table S9 | `src/robustness_checks.py` and `results/ph_cohorts/` |
+| Table S10; S11; S12; S13 | S16; S23; S22; S30 |
+
+The headings below use the names of the files.
+
 Built by `src/make_figures_story.py --clinical FILE` (Figures 1–6; the panels with patients need the clinical file, and Figures 5 and 6 the tables of `noninvasive_tool.py --clinical FILE`). Simulated cases are runs of the model; pulmonary hypertension is mPAP > 20 mmHg (2022 ESC/ERS), with 25, 35 and 40 mmHg kept as severity classes; patients are 47 adults with fibrosing interstitial lung disease and right heart catheterisation (43 with FVC, DLCO and mPAP).
 
 Layout and colour. Every figure is a fixed grid of cells on a 180 mm canvas; the panel letter sits in the top-left corner of its cell, so letters are aligned and those of the first column are flush with the left edge. One colour-blind-safe palette (Okabe–Ito) is used throughout and a colour always means the same thing: grey, no lesion or the calibrated pattern; vermilion, a vascular lesion and the diffuse lesion; amber, a lesion spreading from the scar; pink, the mixed lesion; blue, the UIP pattern and the estimate of the model for a patient; green, the NSIP pattern; black, measurements in patients; tissue (preserved, fibrotic, honeycomb) in greys.
@@ -17,6 +34,8 @@ Layout and colour. Every figure is a fixed grid of cells on a 180 mm canvas; the
 **Figure 6. Flow unmasks the lesion, and it can be identified without catheterisation.** A) mPAP at rest and at imposed cardiac outputs of 7.5 and 10 L/min in 70 simulated cases, one line per case; dotted line, 20 mmHg. B) mPAP/cardiac output slope between rest and 10 L/min of each case; dotted line, 3 mmHg per L/min. C) The estimate for a patient: FVC and DLCO, and any of the optional measurements, select the simulated visits compatible with them; their distribution gives the probability of PH, mPAP with its interval, and the parts due to the lung lost and to the lesion. D) Area under the ROC curve for mPAP ≥ 25 mmHg in 43 patients, cross-validated, for the model-based estimate (range over repeats) and for logistic regression on the same inputs in the patients with complete data. E) Estimated probability of mPAP ≥ 25 mmHg of each patient by measured mPAP, with FVC and DLCO and with every optional input; dotted lines, 0.3 and 0.7. F) Estimated against measured mPAP with every optional input, with the linear fit; bars, 90% interval; dotted line, identity.
 
 **Figure_estimate** (`src/make_figure_estimate.py`). A) Procedure of the estimate. B) Correlation of the noninvasive tests with mPAP and PVR. C) Cross-validated area under the curve by set of inputs. D) Estimated probability of PH. E, F) Estimated against measured mPAP with the minimum and the compact set. G) Error against PVR.
+
+**Figure_model** (`src/make_figure_model.py`). A) Network: arterial tree, sub-tree of each unit, units and venous tree; eight units stand for the 256. B) Elements in series of a unit and factors of its states (`data/calibrated_ipf_params.json`). C) Sequence of the calculation.
 
 **Figure_uncertainty** (`src/make_figure_uncertainty.py`; needs the output of `src/parameter_uncertainty.py`). A) mPAP of the 200 reference cases without lesion and with the diffuse lesion. B) Pressure added by the lesion against FVC. C) Lesion parameters that agree with the published values. D) Intervals with fixed and uncertain parameters.
 
