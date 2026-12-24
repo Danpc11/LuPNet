@@ -1,9 +1,9 @@
 {
   "title": "LuPNet: Lung Perfusion Network model of the fibrotic lung and its pulmonary circulation",
   "upload_type": "software",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "PolyForm-Noncommercial-1.0.0",
-  "description": "Physics-based network model of the fibrotic lung and its pulmonary circulation, with a shared shear-stress remodelling law for the pulmonary vessels. Includes the in silico cohorts of pulmonary hypertension in fibrosing interstitial lung disease (calibrated, UIP and fibrotic NSIP patterns, Mexico City altitude, and lesions located in the scar, spreading from it, or diffuse), the scripts that produce every figure and table of the manuscript 'LuPNet: a virtual lung model of pulmonary hypertension in interstitial lung disease' from those cohorts, a non-invasive individual estimate of pulmonary hypertension from FVC, DLCO and optional echocardiography, CT and BNP, and a browser-based research calculator. No patient data are included.",
+  "description": "Physics-based network model of the fibrotic lung and its pulmonary circulation, with a shared shear-stress remodelling law for the pulmonary vessels. Includes the in silico cohorts of pulmonary hypertension in fibrosing interstitial lung disease (calibrated, UIP and fibrotic NSIP patterns, Mexico City altitude, and lesions located in the scar, spreading from it, or diffuse), the scripts that produce every figure and table of the manuscript 'LuPNet: a virtual lung model of pulmonary hypertension in interstitial lung disease' from those cohorts, a non-invasive individual estimate of pulmonary hypertension from FVC, DLCO and optional echocardiography, CT and BNP, and a browser-based research calculator that also reads tables of patients. No patient data are included.",
   "creators": [
     {
       "name": "Toscano-Marquez, Fernanda",
@@ -15,6 +15,14 @@
     },
     {
       "name": "Maldonado, Mariel",
+      "affiliation": "Instituto Nacional de Enfermedades Respiratorias \"Ismael Cosío Villegas\""
+    },
+    {
+      "name": "Saucedo-Pruneda, Ana Karem",
+      "affiliation": "Instituto Nacional de Enfermedades Respiratorias \"Ismael Cosío Villegas\""
+    },
+    {
+      "name": "Buendía-Roldán, Ivette",
       "affiliation": "Instituto Nacional de Enfermedades Respiratorias \"Ismael Cosío Villegas\""
     },
     {

@@ -2,7 +2,7 @@
 
 Table numbers are those of the online supplement.
 
-## Unreleased
+## 0.5.0 (2026-12)
 
 - Pulmonary hypertension defined as mPAP > 20 mmHg (2022 ESC/ERS) in `make_figures_story.py` (`PH`); 25, 35 and 40 mmHg kept as severity classes. Figure 6B shows the mPAP/cardiac output slope against 3 mmHg per L/min.
 - 3D lung (`geometry="anatomical"`): the terminal sub-tree starts at the flow of a unit (Q/N), not at the deepest leaf; neighbours are the 6 nearest units, made symmetric. The symmetric lung is unchanged.
@@ -18,7 +18,6 @@ Table numbers are those of the online supplement.
 - `noninvasive_tool.py`: the outcome of the validation is mPAP > 20 mmHg (`PH_MMHG`; areas, prevalence prior, paired comparison, `pPH` of the `cv_*.tsv` files); mPAP ≥ 25 mmHg is kept as `AUC_25` and `pPH25`. Figure 6D–E labelled accordingly.
 - `noninvasive_tool.py`: tricuspid S' wave and mid diameter of the right ventricle as inputs (`EXTRA`); table S24 gives two more estimates per patient, with the minimum set (FVC, DLCO, pulmonary artery diameter) and the compact set (plus BNP, S' wave, RV mid diameter); a set whose input is absent from the file is skipped. `data/synthetic_patients.tsv` regenerated with the two columns.
 - `src/parameter_uncertainty.py` (tables S27–S28): posterior of the lesion parameters given the benchmarks and intervals that include it; both scripts in `run_all.sh`, the tables in the record.
-
 - `src/scar_severity.py`, `data/scar_severity.tsv`: scar-only lesion with the severity factor of the spreading lesion (5.8), paired with the same cases without lesion; cohort `big2_scar_x5.8` with `WHAT=scar`.
 - `src/make_figure_estimate.py`: figure of the individual estimate (correlation of each measurement, areas by set of inputs, estimate against measured pressure; table S30).
 - `make_figures_story.py`: labels and legend of Figure 1 no longer overlap the drawing.

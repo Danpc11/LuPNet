@@ -8,7 +8,7 @@ remodels by a local shear set-point rule (one target law for every vessel with l
 breathing pattern is re-chosen by minimum mechanical power, and O2 exchange is
 solved unit by unit.
 """
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 from .params import Params
 from .lung import Lung
 
