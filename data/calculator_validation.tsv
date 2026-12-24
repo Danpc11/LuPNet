@@ -1,7 +1,8 @@
 inputs	AUC_PH	AUC_vasculopathy	MAE_mPAP
-FVC + DLCO	0.77	0.72	3.7
-+ SpO2	0.84	0.74	3.2
-+ A-a gradient	0.88	0.76	2.8
-+ echo sPAP	0.93	0.81	2.2
-+ echo sPAP + A-a gradient	0.94	0.83	2.1
-+ all three	0.94	0.83	2.1
+FVC + DLCO	0.7	0.63	3.8
++ SpO2	0.69	0.61	3.5
++ A-a gradient	0.74	0.69	3.3
++ echo sPAP	0.82	0.79	2.4
++ PA diameter	0.74	0.67	3.5
++ compact set	0.76	0.71	3.5
++ all	0.85	0.85	2.0

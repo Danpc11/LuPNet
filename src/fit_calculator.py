@@ -7,11 +7,13 @@
    - tissue_curve: expected mPAP from tissue loss alone as a function of FVC (simulated cases without vasculopathy);
    - dlco_curve: expected log DLCO for a given FVC without vasculopathy, and its residual SD;
    - mixture: two-component Gaussian mixture of the DLCO residual (all patients with vasculopathy model);
-   - logistic: P(mPAP >= 25 | FVC, DLCO), fitted with measurement noise (mPAP 2.5 mmHg, FVC and DLCO 5 points);
+   - logistic: P(mPAP > 20 | FVC, DLCO), fitted with measurement noise (mPAP 2.5 mmHg, FVC and DLCO 5 points);
    - reference: simulated visits in established disease (calibrated and advanced cohorts; 25 per case) with FVC, DLCO,
      mPAP, alveolar-arterial O2 gradient, relevant vasculopathy and resting SpO2, used by the calculator to weight the visits by
-     their likelihood given the patient's FVC and DLCO and, optionally, echocardiographic systolic pressure and the
-     A-a gradient and resting SpO2 (measurement SDs 5 points, 5 points, 8 mmHg, 6 mmHg and 2 points).
+     their likelihood given the patient's FVC and DLCO (measurement SD 5 points and spread of the healthy baseline, 13%
+     and 15%) and, optionally, echocardiographic systolic pressure, the A-a gradient and resting SpO2 (SDs 8 mmHg, 6 mmHg
+     and 2 points), and pulmonary artery diameter, BNP, tricuspid S' and RV mid-diameter;
+   - measurement: linear relation of the last four with mPAP, from data/measurement_models.tsv (table S12 of the article).
 
     python3 src/fit_calculator.py --cohorts results/ph_cohorts
 Cohort files are produced by src/ph_cohort.py.
@@ -19,7 +21,7 @@ Cohort files are produced by src/ph_cohort.py.
 import argparse, json, os
 import numpy as np, pandas as pd
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ph_stats import SD_MPAP, SD_PFT
+from ph_stats import SD_MPAP, SD_PFT, SPREAD
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 ap = argparse.ArgumentParser(); ap.add_argument("--cohorts", default=os.path.join(ROOT, "results", "ph_cohorts")); a = ap.parse_args()
@@ -53,7 +55,7 @@ mix = dict(weights=gm.weights_.round(4).tolist(), means=gm.means_.ravel().round(
 rng = np.random.default_rng(0); Xs, ys = [], []
 for _ in range(10):
     fv = V.FVC + rng.normal(0, SD_PFT, len(V)); d = (V.DLCO + rng.normal(0, SD_PFT, len(V))).clip(lower=5)
-    Xs.append(np.c_[fv, np.log(fv / d)]); ys.append((V.mPAP + rng.normal(0, SD_MPAP, len(V))) >= 25)
+    Xs.append(np.c_[fv, np.log(fv / d)]); ys.append((V.mPAP + rng.normal(0, SD_MPAP, len(V))) > 20)
 X = np.vstack(Xs); y = np.concatenate(ys)
 lr = LogisticRegression().fit(X, y)
 from sklearn.metrics import roc_auc_score
@@ -78,8 +80,10 @@ for tag in ("big2", "adv2"):
             # PH is classified on the simulated pressure, not on its rounded value; the last number gives every case one vote
             ref.append([round(float(100 * x.FVC / r0.FVC), 1), round(float(100 * x.DLCO / r0.DLCO), 1), round(float(x.mPAP), 1),
                         round(float(150 - x.PaCO2 / 0.8 - x.PaO2), 1), int(aeff >= 1.0), round(float(100 * x.SaO2), 1),
-                        int(x.mPAP >= 25), round(25.0 / len(s_), 3)])
+                        int(x.mPAP > 20), round(25.0 / len(s_), 3)])
 out["reference"] = ref
-out["reference_sd"] = dict(FVC=5.0, DLCO=5.0, sPAP=8.0, AaDO2=6.0, SpO2=2.0)
+out["reference_sd"] = dict(FVC=5.0, DLCO=5.0, sPAP=8.0, AaDO2=6.0, SpO2=2.0); out["spread"] = SPREAD
+MM = pd.read_csv(os.path.join(ROOT, "data", "measurement_models.tsv"), sep="\t").set_index("measurement")
+out["measurement"] = {k: [float(MM.loc[k, c]) for c in ("intercept", "slope", "sd")] for k in ("PA_diam", "logBNP", "S_wave", "RV_mid")}
 json.dump(out, open(os.path.join(ROOT, "results", "ph_calculator.json"), "w"), indent=1)
 print({k: v for k, v in out.items() if k != "reference"}); print(f"cohort table: {len(C)} rows; reference visits: {len(ref)}")

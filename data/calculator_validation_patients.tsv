@@ -1,0 +1,5 @@
+inputs	n	n_PH	AUC_PH	MAE_mPAP	bias	coverage90
+FVC + DLCO	43	39	0.83	10.9	-9.3	67
++ echo sPAP	43	39	0.94	9.1	-1.8	53
++ PA diameter	43	39	0.91	9.9	-8.2	67
++ compact set	43	39	0.9	8.8	-6.5	70

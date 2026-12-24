@@ -36,6 +36,7 @@ Table numbers are those of the online supplement.
 - README and THEORY.md: every proportion at 25 mmHg is labelled as such (PH is mPAP > 20 mmHg); mPAP ≥ 25 mmHg with FVC < 50% is 40% (UIP) and 32% (NSIP) in THEORY.md 5.2, as in the article; origin of the shear rule in the comments of the code.
 - `src/robustness_checks.py`: correlation of mPAP with FVC in the same lungs without and with the diffuse lesion. docs/FIGURES.md: new order of the supplementary tables of the article.
 - Morphometric tables checked against Huang et al. (1996) and Singhal et al. (1973): values unchanged; provenance completed in data/README.md, THEORY.md and docs/AUDIT.md.
+- Web calculator: PH is mPAP > 20 mmHg; pulmonary artery diameter, BNP, tricuspid S′ and RV mid-diameter as inputs (`data/measurement_models.tsv`); the likelihood of FVC and DLCO includes the spread of the healthy baseline; upload of a table of patients (`.csv`, `.tsv`, `.xlsx`) with recognition and check of its columns (`src/calculator_reader.js`, `tests/reader_test.mjs`); `validate_calculator.py --clinical`.
 
 ## 0.4.0 (2026-11)
 

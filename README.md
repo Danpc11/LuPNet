@@ -63,13 +63,27 @@ The derivation, the model and all numbers are in **[THEORY.md](THEORY.md)**.
 
 A browser-based research calculator is available at **https://danpc11.github.io/LuPNet/**. It runs locally in the browser and works on phones, tablets and desktops.
 
-Enter FVC and DLCO (required) and, if available, the echocardiographic systolic pulmonary artery pressure, the alveolar–arterial O₂ gradient and resting SpO₂. The calculator weights 5,036 simulated visits by how likely they are to produce the patient's data and returns
+Enter FVC and DLCO (required) and, if available, pulmonary artery diameter, BNP, tricuspid S′, right ventricular mid-diameter, echocardiographic systolic pressure, the alveolar–arterial O₂ gradient and resting SpO₂. The calculator weights 5,036 simulated visits by how likely they are to produce the patient's data and returns
 
 - the estimated mPAP with its 90% interval, against the mPAP expected from fibrosis alone,
-- the probabilities of mPAP ≥ 25 mmHg and of relevant vasculopathy,
+- the probabilities of pulmonary hypertension (mPAP > 20 mmHg) and of relevant vasculopathy,
 - the probability of the low-DLCO phenotype and the DLCO expected for that FVC,
 
-and places the patient on a map of the 260 simulated cases. In held-out simulated cases, the area under the ROC curve for mPAP ≥ 25 mmHg rises from 0.77 with FVC and DLCO to 0.94 with all optional inputs (`src/validate_calculator.py`). It is a research tool built on simulated cases and does not replace right heart catheterization.
+and places the patient on a map of the 260 simulated cases. It also reads a table of patients (`.csv`, `.tsv` or `.xlsx`), one row each. Column names are recognised with their usual variants in English and Spanish; the page shows which column was taken for each test, how many values are usable and which columns are not used, and lets the user correct the choice. The file is processed in the browser and is not sent anywhere.
+
+| Column | Unit | Examples of names |
+|---|---|---|
+| FVC (required) | % predicted | `FVC (%)`, `FVC % pred`, `CVF (%)` |
+| DLCO (required) | % predicted | `DLCO (%)`, `DLCO aj (%)`, `TLCO (%)` |
+| Pulmonary artery diameter | mm | `PA_diam`, `mPAD`, `Diámetro AP (mm)` |
+| BNP | pg/mL | `BNP` (not NT-proBNP) |
+| Tricuspid S′ | cm/s | `S'`, `S wave`, `Onda S tricuspídea` |
+| RV mid-diameter | cm | `RV_mid`, `VD diam medio` |
+| Echocardiographic systolic pressure | mmHg | `sPAP`, `RVSP`, `PSAP` |
+| A–a gradient, resting SpO₂ | mmHg, % | `A-a gradient`, `SpO2` |
+| Measured mPAP (only to compare) | mmHg | `mPAP`, `PAPm` |
+
+The area under the ROC curve for mPAP > 20 mmHg is 0.70 with FVC and DLCO and 0.85 with every input in held-out simulated cases, and 0.83 with FVC and DLCO and 0.91 with pulmonary artery diameter in 43 catheterised patients. In them mPAP is underestimated by 2 to 9 mmHg and the 90% interval contains the measured value in 53–70% (`src/validate_calculator.py`, `data/calculator_validation*.tsv`). It is a research tool and does not replace right heart catheterization.
 
 ---
 
@@ -216,7 +230,7 @@ Other cohorts of the article are not shipped; their final pressures are in `data
 | `src/audit_extra.py` | Checks of the 0.3.7 audit: where the healthy pressure drop comes from, the aged lung without fibrosis, lesion saturation at the visit, the low-DLCO phenotype under baseline spread (tables S18–S21) |
 | `src/ph_stats.py` | The single statistics routine behind Table 1, the supplementary tables and `ph_cohort.py analyze` |
 | `src/fibrosis_only_cohorts.py` | Cohorts without vasculopathy (fibrosis alone and variable vascular responses) |
-| `src/fit_calculator.py`, `src/build_app.py`, `src/app_template.html` | Calculator inputs and page |
+| `src/fit_calculator.py`, `src/build_app.py`, `src/app_template.html`, `src/calculator_reader.js` | Calculator inputs, page and reader of uploaded tables (`node tests/reader_test.mjs`) |
 | `data/calibrated_ipf_params.json` | Calibrated parameters of aged IPF |
 | `data/huang1996_pulmonary_*.tsv` | Human pulmonary arterial and venous morphometry |
 | `data/virtual_ph_cohort.tsv` | Final visit of every simulated case |

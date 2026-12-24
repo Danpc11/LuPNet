@@ -26,6 +26,12 @@ def test_vasculopathy_raises_resistance():
     assert p1 > p0 + 1.0
 
 
+def test_calculator_defines_ph_above_20():
+    C = json.load(open(os.path.join(ROOT, "results", "ph_calculator.json")))
+    assert all(r[6] == (r[2] > 20) for r in C["reference"] if abs(r[2] - 20) > 0.1)
+    assert set(C["measurement"]) == {"PA_diam", "logBNP", "S_wave", "RV_mid"}
+
+
 def test_calculator_coefficients():
     C = json.load(open(os.path.join(ROOT, "results", "ph_calculator.json")))
     assert C["logistic"]["coef_log_ratio"] > 0     # a disproportionately low DLCO raises the probability of PH

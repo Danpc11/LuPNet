@@ -1,0 +1,5 @@
+measurement	unit	intercept	slope	sd
+PA_diam	mm	28.261	0.252	4.003
+logBNP	ln(pg/mL)	2.766	0.053	1.667
+S_wave	cm/s	13.465	-0.066	2.723
+RV_mid	cm	2.595	0.021	0.668
