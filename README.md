@@ -232,7 +232,7 @@ Two sets of figures are produced. `Figure1`–`Figure6` (`make_figures_story.py`
 
 - The lesion is a resistance added to the arteriole, not a cellular mechanism; its parameters were chosen against the mild-to-moderate benchmarks. Advanced disease, the pressure–flow response and the patients are out of sample.
 - Pre-capillary pulmonary hypertension only; alveolar ventilation is fixed, so blood gases are not used for the individual estimate.
-- The arterial morphometry comes from the casts of one lung; the exponent b has no confidence interval. The pulsatility of the pulmonary artery is an effective value.
+- The arterial morphometry comes from the cast of the left lung of one man, doubled, and the venous from the right lung of another; the exponent b has no confidence interval. The pulsatility of the pulmonary artery is an effective value.
 - The vessels of the calibrated lung are aged, by an offset without direct measurement: without fibrosis it sits at 16.5 mmHg, and without ageing no case with fibrosis alone exceeds 20 mmHg.
 - The individual estimate was evaluated in one cohort, referred for suspected PH.
 

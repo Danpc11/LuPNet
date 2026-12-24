@@ -11,9 +11,9 @@ Files keep their own names; this is their place in the article.
 | Not in the article | `Figure6` |
 | Table 1; Table 3 | S25; S22 |
 | Table S1; S2; S3 | S2; `data/cohorts_manifest.tsv`; THEORY.md 4.2 |
-| Table S4; S5; S6; S7; S8 | S29; S31; S32; S27; S17 |
-| Table S9 | `src/robustness_checks.py` and `results/ph_cohorts/` |
-| Table S10; S11; S12; S13 | S16; S23; S22; S30 |
+| Table S4; S5; S6; S7; S8; S9 | S32; S16; S29; S31; S27; S17 |
+| Table S10 | `src/robustness_checks.py` and `results/ph_cohorts/` |
+| Table S11; S12; S13 | S30; S23; S22 |
 
 The headings below use the names of the files.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks quoted in the text of the article: amplification of the lesion by fibrosis with and without vascular ageing,
-paired differences between patterns of fibrosis, interaction in the parts of the pressure of a patient, and influence of
+correlation of pressure with FVC with and without lesion, paired differences between patterns of fibrosis, interaction in the parts of the pressure of a patient, and influence of
 each patient without PH on the area under the curve. Prints summaries only; no patient-level value is written.
 
     python3 src/robustness_checks.py [--clinical FILE] [--reps 20]      # the refits take about 15 minutes
@@ -23,6 +23,15 @@ def amplification(n=4000):
     B = np.percentile([f(L.iloc[rng.integers(0, len(L), len(L))]) for _ in range(n)], [2.5, 97.5], axis=0); p = f(L)
     for k, name in enumerate(("without ageing", "with ageing")):
         print(f"amplification {name}: {p[k]:.1f}% per 10 points of FVC ({B[0, k]:.1f} to {B[1, k]:.1f}), {len(L)} cases")
+
+
+def correlation(n=4000):
+    """Correlation of mPAP with FVC in the same lungs without and with the diffuse lesion, free of measurement error."""
+    P = pd.read_csv(os.path.join(ROOT, "data", "paired_lesion.tsv"), sep="\t"); rng = np.random.default_rng(3)
+    M = P[(P.FVC >= 50) & (P.FVC <= 90)].reset_index(drop=True); L = P[P.lesion_A > 0].reset_index(drop=True)
+    for name, D, x, y, how in (("mPAP-FVC, no lesion", M, "mPAP_none", "FVC", "pearson"), ("mPAP-FVC, diffuse lesion", M, "mPAP_diffuse", "FVC", "pearson"), ("mPAP-severity (rank), diffuse lesion", L, "mPAP_diffuse", "lesion_A", "spearman")):
+        f = lambda d: d[x].corr(d[y], method=how); lo, hi = np.percentile([f(D.iloc[rng.integers(0, len(D), len(D))]) for _ in range(n)], [2.5, 97.5])
+        print(f"r {name}: {f(D):.2f} ({lo:.2f} to {hi:.2f}), {len(D)} cases")
 
 
 def patterns(n=3000):
@@ -59,5 +68,5 @@ def patients(path, reps):
 
 if __name__ == "__main__":
     warnings.filterwarnings("ignore"); ap = argparse.ArgumentParser(); ap.add_argument("--clinical"); ap.add_argument("--reps", type=int, default=20); a = ap.parse_args()
-    amplification(); patterns()
+    amplification(); correlation(); patterns()
     if a.clinical: patients(a.clinical, a.reps)

@@ -34,6 +34,8 @@ Table numbers are those of the online supplement.
 - Systemic exponent updated from 0.675 to 0.74 (Figure 1B, 1D; THEORY.md). `src/sensing_sensitivity.py`, `data/sensing_sensitivity.tsv`: 20 paired cases with mean shear only and with the systemic exponent.
 - Reference of the shear rule corrected: title and authors of the preprint 10.64898/2026.09.29.755319.
 - README and THEORY.md: every proportion at 25 mmHg is labelled as such (PH is mPAP > 20 mmHg); mPAP ≥ 25 mmHg with FVC < 50% is 40% (UIP) and 32% (NSIP) in THEORY.md 5.2, as in the article; origin of the shear rule in the comments of the code.
+- `src/robustness_checks.py`: correlation of mPAP with FVC in the same lungs without and with the diffuse lesion. docs/FIGURES.md: new order of the supplementary tables of the article.
+- Morphometric tables checked against Huang et al. (1996) and Singhal et al. (1973): values unchanged; provenance completed in data/README.md, THEORY.md and docs/AUDIT.md.
 
 ## 0.4.0 (2026-11)
 

@@ -77,7 +77,8 @@ All figures and tables of manuscript v21 (figures 1–5, S1; Table 1; tables S2,
 ## Open items
 
 - Confirm references 20 (conference abstract) and 11, and the DLCO AUC of Joseph et al. against the full text.
-- The length of the main pulmonary artery (9.05 cm) comes from a compilation of morphometric data; its diameter is cited from Singhal et al. (1973).
+- Closed: the diameter (30.00 mm) and the length (90.5 mm) of the main pulmonary artery are those of Singhal et al. (1973), and orders 1–15 agree with tables 2 and 5 of Huang et al. (1996), all values checked against the articles.
+- The apparent viscosities by order (2.5 to 4.0 cP) are not in Huang et al. (1996); their source is to be confirmed. With 3.5 cP in every order the best exponent is the same (0.90) and the diameter error is 1.18 instead of 1.14 (mean shear only: 0.80 and 1.17).
 
 ## Mathematical and methodological audit
 

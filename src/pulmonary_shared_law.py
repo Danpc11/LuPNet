@@ -3,7 +3,7 @@
 
 Data: Huang et al. 1996 (J Appl Physiol 81:2123), 15 diameter-defined Strahler orders of the human pulmonary arterial
 tree (number of elements N_n, diameter D_n, length L_n, apparent viscosity mu_n), plus the main pulmonary artery as
-order 16 (diameter 3.0 cm, Singhal et al. 1973; length 9.05 cm).
+order 16 (diameter 3.0 cm, length 9.05 cm, Singhal et al. 1973).
 Each order carries Q_n = Q / N_n (Q = 5 L/min). Model: target tau* = tau0 r^(b-1) l^((b-1)/2) (Eq. 1 of the article;
 shear set-point of a tree of minimal dissipation with cost ~ (r^2 l)^b), sensed
 shear S = tau_mean [1 + w1 phi1 G(alpha)] with the harmonic law (w1 = 2.865 from Feaver 2013; phi1 = first-harmonic

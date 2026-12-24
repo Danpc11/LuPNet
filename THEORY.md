@@ -40,7 +40,7 @@ The explicit tree stops at generation G. The terminal arteriole of each unit sta
 
 ### 2.4 Tests against human morphometry
 
-Huang et al. (1996) give, for 15 orders of human pulmonary arteries, the number of elements, diameter and length; we add the main pulmonary artery as order 16 (diameter 3.0 cm, Singhal et al. 1973; length 9.05 cm). Each order carries Q/N of a 5 L/min cardiac output.
+Huang et al. (1996) give, for 15 orders of human pulmonary arteries, the number of elements, diameter and length; we add the main pulmonary artery as order 16 (diameter 3.0 cm, length 9.05 cm, Singhal et al. 1973); the counts are doubled to represent both lungs. Each order carries Q/N of a 5 L/min cardiac output.
 
 | Model | Best b | Diameter error (16 orders) |
 |---|---|---|
@@ -218,7 +218,7 @@ Only four patients have no PH. Without each of them in turn, the AUC for PH is 0
 - The vessel ageing offset (`age_M = 0.3`) has no measured anchor; it adds 2.2 mmHg to every case. Without it no case with fibrosis alone exceeds 20 mmHg (table S32).
 - Conduit arteries inside scar remodel freely to their shear target (`remodel_conduits = True`).
 - Fibrotic and honeycomb units keep 15% of normal compliance; FVC is a linear approximation of the pressure–volume curve. The DLCO–FVC relation of the model is tighter than in patients.
-- The arterial morphometry is from one lung; b has no interval. The pulsatility of the pulmonary artery is an effective value.
+- The arterial morphometry is from the left lung of one man, doubled, and the venous from the right lung of another; b has no interval. The pulsatility of the pulmonary artery is an effective value.
 - The individual estimate was evaluated in one cohort, referred for suspected PH (4 patients with mPAP of 20 mmHg or less, 12 below 25) and mostly connective-tissue disease; no thresholds are proposed.
 
 ## References
