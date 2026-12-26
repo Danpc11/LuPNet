@@ -218,7 +218,7 @@ Only four patients have no PH. Without each of them in turn, the AUC for PH is 0
 - The lesion is a resistance added to the arteriole, not a cellular mechanism; its five parameters were chosen against the mild-to-moderate benchmarks. Advanced disease, the pressure–flow response and the patients are out of sample.
 - Pre-capillary pulmonary hypertension only: the left atrial pressure is fixed.
 - Alveolar ventilation is fixed (4.2 L/min; 16 breaths/min, 0.41 L); a quarter of the calibrated cases are hypercapnic, which lowers their PaO₂ and alveolar–arterial gradient (section 7.1). Blood gases at altitude have no ventilatory response or acclimatisation.
-- The vessel ageing offset (`age_M = 0.3`) has no measured anchor; it adds 2.2 mmHg to every case. Without it no case with fibrosis alone exceeds 20 mmHg (table S32).
+- The vessel ageing offset (`age_M = 0.3`) adds 2.2 mmHg to every case and gives a healthy lung of 1.7 WU, above the 1.1 WU measured at 51 to 69 years (Kovacs 2012); the cohorts of `results/population` leave it out. Without it no case with fibrosis alone exceeds 20 mmHg (table S32).
 - Conduit arteries inside scar remodel freely to their shear target (`remodel_conduits = True`).
 - Fibrotic and honeycomb units keep 15% of normal compliance; FVC is a linear approximation of the pressure–volume curve. The DLCO–FVC relation of the model is tighter than in patients.
 - The arterial morphometry is from the left lung of one man, doubled, and the venous from the right lung of another; b has no interval. The pulsatility of the pulmonary artery is an effective value.

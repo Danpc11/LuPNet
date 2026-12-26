@@ -45,7 +45,7 @@ PATTERNS = {
 
 
 def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=3.0, PB=760.0, pattern="calibrated",
-                where="diffuse", mix=0.5, a_scale=1.0, geometry="symmetric", edv_max=None, age_M=None, age_sigma=None, lap=None):
+                where="diffuse", mix=0.5, a_scale=1.0, geometry="symmetric", edv_max=None, age_M=None, age_sigma=None, lap=None, lap_cal=None, kappa=None):
     d = json.load(open(BASE)); p = Params()
     for k, v in d.items():
         if hasattr(p, k):
@@ -61,6 +61,8 @@ def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=
     if edv_max is not None:                   # dilation ceiling of the right ventricle: 180 mL in the manuscript cohorts (output falls above
         p.EDV_max = float(edv_max)            # an mPAP of about 59 mmHg); 152 mL puts that point at 40 mmHg, as in catheterised patients
     if lap is not None: p.LAP = float(lap)                    # left atrial pressure of the case (8 mmHg when not given)
+    if lap_cal is not None: p.LAP_cal = float(lap_cal)        # left atrial pressure at which the healthy lung is calibrated
+    if kappa is not None: p.kappa = float(kappa)              # largest remodelling increment per iteration (0.5 in the manuscript cohorts)
     if age_M is not None: p.age_M = float(age_M)              # ageing of the vessels (0.3 and 0.3 in the manuscript cohorts)
     if age_sigma is not None: p.age_sigma = float(age_sigma)
     return p
@@ -80,7 +82,7 @@ def draw_lap(n, seed, mean, sd):
 
 
 STORED = ("tau", "cap", "p_vasc", "a_med", "a_sig", "seed", "pseed", "lo", "hi", "vmode", "n", "t_max", "G", "PB", "pattern", "where", "mix", "a_scale",
-          "geometry", "EDV_max", "age_M", "age_sigma", "lap_mean", "lap_sd")       # parameters written with every case
+          "geometry", "EDV_max", "age_M", "age_sigma", "lap_mean", "lap_sd", "lap_cal", "kappa")       # parameters written with every case
 
 
 def other_parameters(f, want):
@@ -114,7 +116,7 @@ def cmd_run(a):
             if diff:
                 sys.exit(f"{f} was written with other parameters ({'; '.join(diff)}). Use another --tag or remove the files of this cohort.")
             continue
-        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry, a.edv_max, a.age_M, a.age_sigma, lap[i])
+        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry, a.edv_max, a.age_M, a.age_sigma, lap[i], a.lap_cal, a.kappa)
         t = time.time(); rows, _, _ = run(p, do_exercise=False)
         if rows[-1]["healthy"] > stop[i] + 0.01:
             # the run ended before the drawn stage (t_max reached, or a stop criterion of sim.run);
@@ -125,7 +127,7 @@ def cmd_run(a):
         for k in ("tau", "cap", "p_vasc", "a_med", "a_sig", "seed", "pseed", "lo", "hi", "vmode", "n", "t_max"):
             df[k] = getattr(a, k)
         df["EDV_max"] = p.EDV_max; df["age_M"] = p.age_M; df["age_sigma"] = p.age_sigma
-        df["LAP"] = p.LAP
+        df["LAP"] = p.LAP; df["lap_cal"] = p.LAP_cal; df["kappa"] = p.kappa
         if a.lap_mean is not None: df["lap_mean"] = a.lap_mean; df["lap_sd"] = a.lap_sd
         df["lupnet_version"] = lupnet.__version__
         tmp = f + f".tmp{os.getpid()}"
@@ -182,6 +184,8 @@ if __name__ == "__main__":
     r.add_argument("--geometry", default="symmetric", choices=["symmetric", "anatomical"], help="anatomical: units in a 3D lung-shaped volume, asymmetric tree, 3D neighbours")
     r.add_argument("--age_M", type=float, default=None); r.add_argument("--age_sigma", type=float, default=None)      # default: the calibrated 0.3 and 0.3
     r.add_argument("--lap_mean", type=float, default=None, help="left atrial pressure drawn per case, mmHg (default: 8 in every case)"); r.add_argument("--lap_sd", type=float, default=0.0)
+    r.add_argument("--lap_cal", type=float, default=None, help="left atrial pressure at which the healthy lung is calibrated, mmHg (default: that of the case)")
+    r.add_argument("--kappa", type=float, default=None, help="largest remodelling increment per iteration (default 0.5; 0.1 removes the dependence on the clipping of the step)")
     r.add_argument("--edv_max", type=float, default=None, help="dilation ceiling of the right ventricle, mL (default: 180, the manuscript cohorts; 152 calibrates the fall of output to patients)")
     r.add_argument("--i0", type=int, default=0, help="first case of this shard")
     r.add_argument("--i1", type=int, default=-1, help="one past the last case of this shard; -1 means --n")

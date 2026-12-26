@@ -10,6 +10,12 @@ Table numbers are those of the online supplement.
 - `src/table2_patients.py`: Table 2 of the article.
 - Left atrial pressure per case (`ph_cohort.py run --lap_mean --lap_sd`; 8 mmHg in every case before).
 - `src/population.py`, `data/published_cohorts.json`, `data/population_calibration.json`: differences between patients that the first cohorts left out (left atrial pressure, FVC that reflects fibrosis only in part, DLCO, catheter error); fit to the trial of 488 patients and prediction of three other cohorts, with FVC/DLCO (tables S34 and S35).
+- Healthy lung calibrated at one left atrial pressure (`--lap_cal 8`), not at that of each patient: mPAP rises 0.8 mmHg per mmHg of left atrial pressure, not 1.0.
+- `--kappa 0.1`: the remodelling step no longer depends on its clipping (0.4 mmHg less in the first cohorts).
+- The `population` cohorts have no ageing offset: the healthy lung already has the resistance of adults of 51 to 69 years (Kovacs 2012, 1.1 WU; 1.7 WU with the offset). `pop_aged` keeps it as a sensitivity analysis.
+- The entry criterion of the trial (FVC of at least 50%) enters the calibration; the FVC that fibrosis does not explain has the same spread in every cohort.
+- Lesions drawn from a wide design and weighted to the calibration afterwards; `population.py fit --boot` (table S36). UNOS 2005-2018 (8,991 patients with IPF) added as a prediction at mPAP > 20 mmHg.
+- `converged` also requires the pressures and the hypoxic response to have settled.
 - `WHAT=population scripts/cohorts_local.sh`: cohorts of the next version of the article, in `results/population`.
 
 ## 0.5.0 (2026-12)

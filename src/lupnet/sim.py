@@ -151,7 +151,7 @@ def record(L: Lung, st, t, ex=None):
              PVV_large_remodel=pv_rem["large"] / L.PVV0["large"], PVV_small_remodel=pv_rem["small"] / L.PVV0["small"],
              PVV_large_distend=pv_dis["large"] / L.PVV0["large"], PVV_small_distend=pv_dis["small"] / L.PVV0["small"],
              lost_base=frac(base), lost_apex=frac(apex), lost_sub=frac(sub), lost_core=frac(core),
-             eq_it=st["it"], zerr=st["zerr"], converged=bool(st["zerr"] < 1e-3),
+             eq_it=st["it"], zerr=st["zerr"], converged=bool(st["zerr"] < 1e-3 and st["dh"] < 1e-3 and vs["err"] < 1e-4),
              tether_mean=float(np.mean(st["Pt"])) if np.ndim(st["Pt"]) else 0.0,
              PVR=vs["dP"] / Qn, Q=Qn,
              # lesion actually in place, in units of the baseline arteriolar resistance: mean over all units and over

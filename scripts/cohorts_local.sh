@@ -115,23 +115,24 @@ if [ "$WHAT" = sensitivity ] || [ "$WHAT" = paper ]; then
     SPECS+="pv0.50"$'\t'"200"$'\t'"$BIG --p_vasc 0.50"$'\n'
     SPECS+="pv0.85"$'\t'"200"$'\t'"$BIG --p_vasc 0.85"$'\n'
 fi
-if [ "$WHAT" = population ]; then             # lesion and left atrial pressure from data/population_calibration.json (src/population.py fit)
-    prior() { "$PY" -c "import json; x = json.load(open('data/population_calibration.json'))['$1']; print('--p_vasc', x['p_vasc'], '--a_med', x['a_med'], '--a_sig', x['a_sig'], '--a_scale', x['a_scale'])"; }
-    LAPS=$("$PY" -c "import json; x = json.load(open('data/population_calibration.json'))['diffuse']; print('--lap_mean', x['lap_mean'], '--lap_sd', x['lap_sd'])")
-    NP=${NP:-600}; DIF=$(prior diffuse); POP="--n $NP --seed 9000 --pseed 60000 --lo 0.12 --hi 0.92 $LAPS"
-    SPECS+="pop_none"$'\t'"$NP"$'\t'"$POP --p_vasc 0"$'\n'
-    SPECS+="pop_scar"$'\t'"$NP"$'\t'"$POP $DIF --where scar"$'\n'
-    SPECS+="pop_field"$'\t'"$NP"$'\t'"$POP $(prior field) --where field"$'\n'
-    SPECS+="pop_mixed"$'\t'"$NP"$'\t'"$POP $(prior mixed) --where mixed --mix 0.25"$'\n'
-    SPECS+="pop_diffuse"$'\t'"$NP"$'\t'"$POP $DIF"$'\n'
-    SPECS+="pop_uip"$'\t'"$NP"$'\t'"$POP $DIF --pattern uip"$'\n'
-    SPECS+="pop_nsip"$'\t'"$NP"$'\t'"$POP $DIF --pattern nsip"$'\n'
-    SPECS+="pop_age0"$'\t'"$((NP / 2))"$'\t'"$POP --p_vasc 0 --age_M 0 --age_sigma 0"$'\n'
-    SPECS+="pop_age0_lesion"$'\t'"$((NP / 2))"$'\t'"$POP $DIF --age_M 0 --age_sigma 0"$'\n'
-    FIX="--n $NP --seed 9000 --pseed 60000 --lo 0.12 --hi 0.92 $DIF --lap_sd 0"
-    SPECS+="pop_lap4"$'\t'"60"$'\t'"$FIX --lap_mean 4"$'\n'
-    SPECS+="pop_lap16"$'\t'"60"$'\t'"$FIX --lap_mean 16"$'\n'
-    SEV="--n 240 --seed 9500 --pseed 70000 --lo 0.12 --hi 0.88 --p_vasc 1.0 --a_med 12 --a_sig 0.7 --edv_max 152 $LAPS"      # visits of 45 to 65 mmHg for the individual estimate
+if [ "$WHAT" = population ]; then
+    # A design that covers every plausible lesion: the published cohorts and the calibration enter afterwards as weights
+    # (src/population.py), so a change of calibration does not need new runs. Healthy lung calibrated at 8 mmHg of left
+    # atrial pressure and at the resistance of healthy adults of 51 to 69 years, hence no further ageing of the vessels.
+    NP=${NP:-600}; COMMON="--lap_cal 8 --kappa 0.1"; YOUNG="--age_M 0 --age_sigma 0"; LAPS="--lap_mean 8.4 --lap_sd 4.2"
+    POP="--n $NP --seed 9000 --pseed 60000 --lo 0.12 --hi 0.92 $COMMON"; LES="--p_vasc 0.85 --a_med 1.0 --a_sig 1.5"
+    SPECS+="pop_none"$'\t'"$NP"$'\t'"$POP $LAPS $YOUNG --p_vasc 0"$'\n'
+    SPECS+="pop_scar"$'\t'"$NP"$'\t'"$POP $LAPS $YOUNG $LES --where scar"$'\n'
+    SPECS+="pop_field"$'\t'"$NP"$'\t'"$POP $LAPS $YOUNG $LES --where field --a_scale 5.8"$'\n'
+    SPECS+="pop_mixed"$'\t'"$NP"$'\t'"$POP $LAPS $YOUNG $LES --where mixed --mix 0.25 --a_scale 2.0"$'\n'
+    SPECS+="pop_diffuse"$'\t'"$NP"$'\t'"$POP $LAPS $YOUNG $LES"$'\n'
+    SPECS+="pop_uip"$'\t'"$NP"$'\t'"$POP $LAPS $YOUNG $LES --pattern uip"$'\n'
+    SPECS+="pop_nsip"$'\t'"$NP"$'\t'"$POP $LAPS $YOUNG $LES --pattern nsip"$'\n'
+    SPECS+="pop_aged"$'\t'"$((NP / 2))"$'\t'"$POP $LAPS --p_vasc 0"$'\n'                 # vessels aged as in the first cohorts (0.3 and 0.3)
+    SPECS+="pop_aged_diffuse"$'\t'"$((NP / 2))"$'\t'"$POP $LAPS $LES"$'\n'
+    SPECS+="pop_lap4"$'\t'"60"$'\t'"$POP $YOUNG $LES --lap_mean 4 --lap_sd 0"$'\n'
+    SPECS+="pop_lap16"$'\t'"60"$'\t'"$POP $YOUNG $LES --lap_mean 16 --lap_sd 0"$'\n'
+    SEV="--n 240 --seed 9500 --pseed 70000 --lo 0.12 --hi 0.88 --p_vasc 1.0 --a_med 12 --a_sig 0.7 --edv_max 152 $LAPS $YOUNG $COMMON"      # visits of 45 to 65 mmHg for the individual estimate
     SPECS+="pop_severe"$'\t'"240"$'\t'"$SEV"$'\n'
     SPECS+="pop_severe_uip"$'\t'"240"$'\t'"$SEV --pattern uip"$'\n'
     SPECS+="pop_severe_nsip"$'\t'"240"$'\t'"$SEV --pattern nsip"$'\n'
@@ -178,7 +179,7 @@ while IFS=$'\t' read -r tag n args; do
     fi
 done <<< "$SPECS"
 if [ "$WHAT" = population ] && [ $status -eq 0 ]; then
-    for c in check findings export; do echo "== population.py $c"; "$PY" src/population.py $c || status=1; done
+    for c in "fit --boot ${BOOT:-40}" check findings export; do echo "== population.py $c"; "$PY" src/population.py $c || status=1; done
 fi
 if [ "$LIMIT" -eq 0 ]; then
     if [ "$WHAT" = sensitivity ] || [ "$WHAT" = paper ]; then

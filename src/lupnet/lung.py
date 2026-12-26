@@ -59,7 +59,13 @@ class Lung:
         self._build_airways()
         # baseline equilibrium: defines unstressed radii and reference strain
         self.h = np.ones(self.N)
-        self._baseline()
+        LAP = p.LAP
+        if p.LAP_cal > 0:
+            p.LAP = p.LAP_cal            # the healthy vessels do not depend on the LAP of the patient
+        try:
+            self._baseline()
+        finally:
+            p.LAP = LAP
 
     # ------------------------------------------------------------ geometry
     def _grid(self):

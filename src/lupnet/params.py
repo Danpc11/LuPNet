@@ -15,6 +15,8 @@ class Params:
     # ---- circulation (healthy, rest)
     Q: float = 5.0                 # cardiac output, L/min
     LAP: float = 8.0               # left atrial pressure, mmHg
+    LAP_cal: float = 0.0           # >0: the healthy lung is calibrated at this LAP and the patient then lives with `LAP`;
+                                   # 0: calibrated at `LAP` itself (the manuscript cohorts, all at 8 mmHg)
     dP0: float = 6.0               # healthy mPAP - LAP, mmHg
     split: tuple = (0.40, 0.35, 0.25)   # arteriole / capillary / venule share of dP0
     mu_b: float = 3.5e-3           # blood viscosity, Pa s
