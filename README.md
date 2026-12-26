@@ -155,6 +155,12 @@ Tables keep the numbers of the full supplement of version 0.4.0; the article use
 
 The model has more options than the manuscript uses. The manuscript cohorts use the symmetric tree, the mirrored venous tree, the shared law, gravity, surfactant mechanics with the time-domain breath, the right ventricle and vessel ageing (`data/calibrated_ipf_params.json`). The septal venous tree, the anatomical tree, epithelial senescence (`epi_bio`), acute exacerbations (`ae`), traction, the per-vessel law and the unbounded lesion (`k_vasc`) run and converge but were not used for any published number.
 
+Cohorts with the left atrial pressure of each case (5,640 cases, about 60 core-hours; resumable). The script also scores them against the published cohorts and writes `results/population_export.tar.gz`:
+
+```bash
+WHAT=population JOBS=96 bash scripts/cohorts_local.sh
+```
+
 To regenerate the manuscript cohorts from scratch (about 5 hours on one core, resumable):
 
 ```bash
@@ -210,6 +216,7 @@ Other cohorts of the article are not shipped; their final pressures are in `data
 | `src/scar_severity.py`, `data/scar_severity.tsv` | Scar-only lesion with the severity factor of the spreading lesion, against its pair without lesion; the cohort is generated with `WHAT=scar` and not shipped |
 | `src/schematics.py`, `src/graphical_abstract.py` | Drawings of the lung, the units and the arteriole used in the figures; graphical abstract |
 | `src/extent_of_fibrosis.py` | Table S31: lung lost in simulated cases with and without PH |
+| `src/population.py`, `data/published_cohorts.json`, `data/population_calibration.json` | Populations of patients from the simulated cases: left atrial pressure, FVC and DLCO that vary for reasons other than fibrosis, catheter error; fit to one trial and prediction of three cohorts |
 | `src/transplant_candidates.py` | Table S33: simulated cases matched to the FVC of the transplant candidates |
 | `src/scar_capillaries.py`, `data/scar_capillaries.tsv` | Scar-only lesion with more capillaries in fibrotic units; `--run` simulates the cases again |
 | `src/table2_patients.py` | Table 2 of the article; needs the clinical file |

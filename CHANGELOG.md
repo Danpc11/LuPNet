@@ -8,6 +8,9 @@ Table numbers are those of the online supplement.
 - `src/scar_capillaries.py`, `data/scar_capillaries.tsv`: the scar-only lesion with 50% and 100% of the capillaries of fibrotic units.
 - Figures 3E and 5C no longer compare simulated cases with the referred patients.
 - `src/table2_patients.py`: Table 2 of the article.
+- Left atrial pressure per case (`ph_cohort.py run --lap_mean --lap_sd`; 8 mmHg in every case before).
+- `src/population.py`, `data/published_cohorts.json`, `data/population_calibration.json`: differences between patients that the first cohorts left out (left atrial pressure, FVC that reflects fibrosis only in part, DLCO, catheter error); fit to the trial of 488 patients and prediction of three other cohorts, with FVC/DLCO (tables S34 and S35).
+- `WHAT=population scripts/cohorts_local.sh`: cohorts of the next version of the article, in `results/population`.
 
 ## 0.5.0 (2026-12)
 

@@ -1,0 +1,38 @@
+{
+ "diffuse": {
+  "p_vasc": 0.576,
+  "a_med": 1.006,
+  "a_sig": 1.161,
+  "dlco_sd": 0.263,
+  "dlco_level": 0.813,
+  "dlco_rho": 0.24,
+  "lap_mean": 8.451,
+  "lap_sd": 4.222,
+  "a_scale": 1.0,
+  "chi2": 7.4
+ },
+ "mixed": {
+  "p_vasc": 0.578,
+  "a_med": 0.955,
+  "a_sig": 1.317,
+  "dlco_sd": 0.264,
+  "dlco_level": 0.803,
+  "dlco_rho": 0.254,
+  "lap_mean": 8.716,
+  "lap_sd": 4.06,
+  "a_scale": 2.0,
+  "chi2": 10.2
+ },
+ "field": {
+  "p_vasc": 0.537,
+  "a_med": 1.937,
+  "a_sig": 1.125,
+  "dlco_sd": 0.256,
+  "dlco_level": 0.813,
+  "dlco_rho": 0.224,
+  "lap_mean": 8.42,
+  "lap_sd": 4.528,
+  "a_scale": 5.8,
+  "chi2": 35.3
+ }
+}

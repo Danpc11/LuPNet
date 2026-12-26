@@ -15,3 +15,5 @@ manuscript/
 logs/
 results/verify/
 results/synthetic/
+results/population/
+results/population_export.tar.gz

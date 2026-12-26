@@ -29,6 +29,7 @@ from lupnet import Params
 from lupnet.sim import run
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+LAP_MIN = 1.0      # mmHg
 OUT = os.environ.get("LUPNET_COHORTS") or os.path.join(ROOT, "results", "ph_cohorts")   # LUPNET_COHORTS: write the cases elsewhere
 BASE = os.path.join(ROOT, "data", "calibrated_ipf_params.json")
 
@@ -44,7 +45,7 @@ PATTERNS = {
 
 
 def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=3.0, PB=760.0, pattern="calibrated",
-                where="diffuse", mix=0.5, a_scale=1.0, geometry="symmetric", edv_max=None, age_M=None, age_sigma=None):
+                where="diffuse", mix=0.5, a_scale=1.0, geometry="symmetric", edv_max=None, age_M=None, age_sigma=None, lap=None):
     d = json.load(open(BASE)); p = Params()
     for k, v in d.items():
         if hasattr(p, k):
@@ -59,6 +60,7 @@ def make_params(seed, G, stop, A, t0, ypu, tau, cap, vmode="independent", t_max=
     p.geometry = geometry; p.anat_N = 2 ** G  # "anatomical": 3D lung-shaped volume, asymmetric tree, same number of units
     if edv_max is not None:                   # dilation ceiling of the right ventricle: 180 mL in the manuscript cohorts (output falls above
         p.EDV_max = float(edv_max)            # an mPAP of about 59 mmHg); 152 mL puts that point at 40 mmHg, as in catheterised patients
+    if lap is not None: p.LAP = float(lap)                    # left atrial pressure of the case (8 mmHg when not given)
     if age_M is not None: p.age_M = float(age_M)              # ageing of the vessels (0.3 and 0.3 in the manuscript cohorts)
     if age_sigma is not None: p.age_sigma = float(age_sigma)
     return p
@@ -72,8 +74,13 @@ def draws(n, seed, lo, hi, p_vasc, a_med, a_sig):
     return stop, A, t0, ypu
 
 
+def draw_lap(n, seed, mean, sd):
+    """Left atrial pressure of each case, from its own stream: the other draws of a cohort do not change with it."""
+    return np.maximum(np.random.default_rng([seed, 1]).normal(mean, sd, n), LAP_MIN)
+
+
 STORED = ("tau", "cap", "p_vasc", "a_med", "a_sig", "seed", "pseed", "lo", "hi", "vmode", "n", "t_max", "G", "PB", "pattern", "where", "mix", "a_scale",
-          "geometry", "EDV_max", "age_M", "age_sigma")       # parameters written with every case
+          "geometry", "EDV_max", "age_M", "age_sigma", "lap_mean", "lap_sd")       # parameters written with every case
 
 
 def other_parameters(f, want):
@@ -93,6 +100,7 @@ def cmd_run(a):
     # The draws depend only on --n and --seed, so a shard computes exactly the cases the
     # whole run would have computed: several shards of one cohort can run side by side.
     stop, A, t0, ypu = draws(a.n, a.seed, a.lo, a.hi, a.p_vasc, a.a_med, a.a_sig)
+    lap = draw_lap(a.n, a.seed, a.lap_mean, a.lap_sd) if a.lap_mean is not None else np.full(a.n, Params().LAP)
     i1 = a.n if a.i1 < 0 else min(a.i1, a.n)
     for i in range(max(a.i0, 0), i1):
         f = os.path.join(OUT, f"{a.tag}_{i:03d}.tsv")
@@ -101,11 +109,12 @@ def cmd_run(a):
             want = {k: getattr(a, k) for k in STORED if hasattr(a, k)}
             want["EDV_max"] = a.edv_max if a.edv_max is not None else json.load(open(BASE)).get("EDV_max", Params().EDV_max)
             base = json.load(open(BASE)); want.update({k: getattr(a, k) if getattr(a, k) is not None else base[k] for k in ("age_M", "age_sigma")})
+            want = {k: v for k, v in want.items() if v is not None}
             diff = other_parameters(f, want)
             if diff:
                 sys.exit(f"{f} was written with other parameters ({'; '.join(diff)}). Use another --tag or remove the files of this cohort.")
             continue
-        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry, a.edv_max, a.age_M, a.age_sigma)
+        p = make_params(a.pseed + i, a.G, float(stop[i]), float(A[i]), float(t0[i]), float(ypu[i]), a.tau, a.cap, a.vmode, a.t_max, a.PB, a.pattern, a.where, a.mix, a.a_scale, a.geometry, a.edv_max, a.age_M, a.age_sigma, lap[i])
         t = time.time(); rows, _, _ = run(p, do_exercise=False)
         if rows[-1]["healthy"] > stop[i] + 0.01:
             # the run ended before the drawn stage (t_max reached, or a stop criterion of sim.run);
@@ -116,6 +125,8 @@ def cmd_run(a):
         for k in ("tau", "cap", "p_vasc", "a_med", "a_sig", "seed", "pseed", "lo", "hi", "vmode", "n", "t_max"):
             df[k] = getattr(a, k)
         df["EDV_max"] = p.EDV_max; df["age_M"] = p.age_M; df["age_sigma"] = p.age_sigma
+        df["LAP"] = p.LAP
+        if a.lap_mean is not None: df["lap_mean"] = a.lap_mean; df["lap_sd"] = a.lap_sd
         df["lupnet_version"] = lupnet.__version__
         tmp = f + f".tmp{os.getpid()}"
         df.to_csv(tmp, sep="\t", index=False); os.replace(tmp, f)
@@ -170,6 +181,7 @@ if __name__ == "__main__":
     r.add_argument("--a_scale", type=float, default=1.0, help="multiplies the drawn lesion severity")
     r.add_argument("--geometry", default="symmetric", choices=["symmetric", "anatomical"], help="anatomical: units in a 3D lung-shaped volume, asymmetric tree, 3D neighbours")
     r.add_argument("--age_M", type=float, default=None); r.add_argument("--age_sigma", type=float, default=None)      # default: the calibrated 0.3 and 0.3
+    r.add_argument("--lap_mean", type=float, default=None, help="left atrial pressure drawn per case, mmHg (default: 8 in every case)"); r.add_argument("--lap_sd", type=float, default=0.0)
     r.add_argument("--edv_max", type=float, default=None, help="dilation ceiling of the right ventricle, mL (default: 180, the manuscript cohorts; 152 calibrates the fall of output to patients)")
     r.add_argument("--i0", type=int, default=0, help="first case of this shard")
     r.add_argument("--i1", type=int, default=-1, help="one past the last case of this shard; -1 means --n")

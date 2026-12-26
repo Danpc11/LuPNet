@@ -14,6 +14,7 @@
 #   LIMIT=60 WHAT=scar bash scripts/cohorts_local.sh    # scar-only lesion 5.8 times more severe; the article uses the first 60 cases (data/scar_severity.tsv)
 #   WHAT=ageing bash scripts/cohorts_local.sh           # the calibrated cohort without vascular ageing and with 0.5 and 1.5 times the offset (data/ageing_sensitivity.tsv)
 #   WHAT=paired bash scripts/cohorts_local.sh           # the calibrated cohort without any lesion: same fibrosis, for paired comparisons
+#   WHAT=population bash scripts/cohorts_local.sh       # cohorts of the article with the left atrial pressure of each case (results/population), then their tables and an archive
 #   WHAT=severe bash scripts/cohorts_local.sh           # severe lesions only, by pattern: reference visits of 45 to 65 mmHg for the individual estimate
 #   WHAT=sensitivity bash scripts/cohorts_local.sh      # tau1.0, tau3.0, pv0.50, pv0.85, then table S17 and figure S2
 #   WHAT=flow bash scripts/cohorts_local.sh             # pressure-flow response of 70 cases, then table S16 and Figure 6
@@ -35,7 +36,10 @@ PB=${PB:-760}                                 # barometric pressure of the patte
 PY=${PY:-python3}
 LIMIT=${LIMIT:-0}                             # >0: only the first LIMIT cases of each cohort (pilot)
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-mkdir -p logs results/ph_cohorts
+DIR=results/ph_cohorts
+if [ "$WHAT" = population ]; then DIR=results/population; fi
+export LUPNET_COHORTS="$PWD/$DIR"
+mkdir -p logs "$DIR"
 
 BIG="--n 200 --seed 5000 --pseed 20000 --lo 0.25 --hi 0.85"
 ADV="--n 60 --seed 6000 --pseed 30000 --lo 0.12 --hi 0.45"
@@ -111,6 +115,27 @@ if [ "$WHAT" = sensitivity ] || [ "$WHAT" = paper ]; then
     SPECS+="pv0.50"$'\t'"200"$'\t'"$BIG --p_vasc 0.50"$'\n'
     SPECS+="pv0.85"$'\t'"200"$'\t'"$BIG --p_vasc 0.85"$'\n'
 fi
+if [ "$WHAT" = population ]; then             # lesion and left atrial pressure from data/population_calibration.json (src/population.py fit)
+    prior() { "$PY" -c "import json; x = json.load(open('data/population_calibration.json'))['$1']; print('--p_vasc', x['p_vasc'], '--a_med', x['a_med'], '--a_sig', x['a_sig'], '--a_scale', x['a_scale'])"; }
+    LAPS=$("$PY" -c "import json; x = json.load(open('data/population_calibration.json'))['diffuse']; print('--lap_mean', x['lap_mean'], '--lap_sd', x['lap_sd'])")
+    NP=${NP:-600}; DIF=$(prior diffuse); POP="--n $NP --seed 9000 --pseed 60000 --lo 0.12 --hi 0.92 $LAPS"
+    SPECS+="pop_none"$'\t'"$NP"$'\t'"$POP --p_vasc 0"$'\n'
+    SPECS+="pop_scar"$'\t'"$NP"$'\t'"$POP $DIF --where scar"$'\n'
+    SPECS+="pop_field"$'\t'"$NP"$'\t'"$POP $(prior field) --where field"$'\n'
+    SPECS+="pop_mixed"$'\t'"$NP"$'\t'"$POP $(prior mixed) --where mixed --mix 0.25"$'\n'
+    SPECS+="pop_diffuse"$'\t'"$NP"$'\t'"$POP $DIF"$'\n'
+    SPECS+="pop_uip"$'\t'"$NP"$'\t'"$POP $DIF --pattern uip"$'\n'
+    SPECS+="pop_nsip"$'\t'"$NP"$'\t'"$POP $DIF --pattern nsip"$'\n'
+    SPECS+="pop_age0"$'\t'"$((NP / 2))"$'\t'"$POP --p_vasc 0 --age_M 0 --age_sigma 0"$'\n'
+    SPECS+="pop_age0_lesion"$'\t'"$((NP / 2))"$'\t'"$POP $DIF --age_M 0 --age_sigma 0"$'\n'
+    FIX="--n $NP --seed 9000 --pseed 60000 --lo 0.12 --hi 0.92 $DIF --lap_sd 0"
+    SPECS+="pop_lap4"$'\t'"60"$'\t'"$FIX --lap_mean 4"$'\n'
+    SPECS+="pop_lap16"$'\t'"60"$'\t'"$FIX --lap_mean 16"$'\n'
+    SEV="--n 240 --seed 9500 --pseed 70000 --lo 0.12 --hi 0.88 --p_vasc 1.0 --a_med 12 --a_sig 0.7 --edv_max 152 $LAPS"      # visits of 45 to 65 mmHg for the individual estimate
+    SPECS+="pop_severe"$'\t'"240"$'\t'"$SEV"$'\n'
+    SPECS+="pop_severe_uip"$'\t'"240"$'\t'"$SEV --pattern uip"$'\n'
+    SPECS+="pop_severe_nsip"$'\t'"240"$'\t'"$SEV --pattern nsip"$'\n'
+fi
 EXTRA=$(mktemp)                               # tasks that are not cohorts
 if [ "$WHAT" = flow ] || [ "$WHAT" = paper ]; then
     nf=70; [ "$LIMIT" -gt 0 ] && [ "$LIMIT" -lt "$nf" ] && nf=$LIMIT
@@ -120,7 +145,7 @@ if [ "$WHAT" = tree ] || [ "$WHAT" = paper ]; then
     nt=12; [ "$LIMIT" -gt 0 ] && [ "$LIMIT" -lt "$nt" ] && nt=$LIMIT
     for i in $(seq 0 $((nt - 1))); do printf '%s src/tree_size.py run --n 12 --i0 %d --i1 %d\n' "$PY" "$i" "$((i + 1))" >> "$EXTRA"; done
 fi
-[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, mechanism, paired, ageing, scar, severe, sensitivity, flow, tree or paper" >&2; exit 1; }
+[ -n "$SPECS" ] || [ -s "$EXTRA" ] || { echo "WHAT must be all, patterns, altitude, advanced, location, 3d, rv, mechanism, paired, ageing, scar, severe, sensitivity, flow, tree, paper or population" >&2; exit 1; }
 
 TASKS=$(mktemp); trap 'rm -f "$TASKS" "$EXTRA"' EXIT
 cat "$EXTRA" >> "$TASKS"
@@ -136,22 +161,25 @@ echo "$(wc -l < "$TASKS" | tr -d ' ') cases on $JOBS workers"
 xargs -P "$JOBS" -I CMD bash -c 'CMD' < "$TASKS" > logs/cohorts_local.out 2>&1 || true
 if grep -q "was written with other parameters" logs/cohorts_local.out; then        # a resumed cohort must not mix experiments
     grep "was written with other parameters" logs/cohorts_local.out | head -5 >&2
-    echo "nothing was packed: cases already in results/ph_cohorts/ come from other parameters" >&2; exit 1
+    echo "nothing was packed: cases already in $DIR come from other parameters" >&2; exit 1
 fi
 
 status=0
 while IFS=$'\t' read -r tag n args; do
     [ -n "$tag" ] || continue
     [ "$LIMIT" -gt 0 ] && [ "$LIMIT" -lt "$n" ] && n=$LIMIT
-    have=$(ls results/ph_cohorts/${tag}_[0-9]*.tsv 2>/dev/null | wc -l | tr -d ' ')
+    have=$(ls $DIR/${tag}_[0-9]*.tsv 2>/dev/null | wc -l | tr -d ' ')
     if [ "$have" -eq "$n" ]; then
-        "$PY" -c "import sys; sys.path.insert(0,'src'); from cohort_io import pack; pack('results/ph_cohorts','$tag')"
-        echo "== $tag: $have cases, packed to results/ph_cohorts/$tag.tsv.gz"
-        [ "$LIMIT" -gt 0 ] || "$PY" src/ph_cohort.py analyze --tag "$tag" || true
+        "$PY" -c "import sys; sys.path.insert(0,'src'); from cohort_io import pack; pack('$DIR','$tag')"
+        echo "== $tag: $have cases, packed to $DIR/$tag.tsv.gz"
+        [ "$LIMIT" -gt 0 ] || [ "$WHAT" = population ] || "$PY" src/ph_cohort.py analyze --tag "$tag" || true
     else
         echo "== $tag incomplete: $have of $n cases; run the script again to resume (see logs/cohorts_local.out)" >&2; status=1
     fi
 done <<< "$SPECS"
+if [ "$WHAT" = population ] && [ $status -eq 0 ]; then
+    for c in check findings export; do echo "== population.py $c"; "$PY" src/population.py $c || status=1; done
+fi
 if [ "$LIMIT" -eq 0 ]; then
     if [ "$WHAT" = sensitivity ] || [ "$WHAT" = paper ]; then
         "$PY" src/sensitivity.py --ref big2 --tags tau1.0 tau3.0 pv0.50 pv0.85 --labels 'T_les 1 y' 'T_les 3 y' '70% to 50%' '70% to 85%' || status=1

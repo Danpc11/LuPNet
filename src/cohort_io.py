@@ -106,5 +106,5 @@ def final_visits(folder, tag):
 
 def pack(folder, tag):
     """Combine tag_*.tsv into tag.tsv.gz."""
-    parts = [d.assign(case=i) for i, d in cases(folder, tag)]
+    parts = [d.copy().assign(case=i) for i, d in cases(folder, tag)]
     pd.concat(parts, ignore_index=True).to_csv(os.path.join(folder, f"{tag}.tsv.gz"), sep="\t", index=False)

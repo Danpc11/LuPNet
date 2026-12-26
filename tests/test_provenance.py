@@ -40,6 +40,7 @@ def test_local_cohorts_are_those_of_the_script():
     import re
     sh = open(os.path.join(ROOT, "scripts", "cohorts_local.sh"), encoding="utf8").read()
     tags = {t.replace("$SUF", "") for t in re.findall(r'SPECS\+="([A-Za-z0-9_.$]+)"', sh)}
+    tags = {t for t in tags if not t.startswith("pop_")}          # results/population, a folder of their own
     assert tags and tags <= set(cohort_manifest.SPEC) | set(cohort_manifest.LOCAL), tags - set(cohort_manifest.SPEC) - set(cohort_manifest.LOCAL)
     assert cohort_manifest.is_local("big2_uip_pb585") and not cohort_manifest.is_local("anything_else")
 
