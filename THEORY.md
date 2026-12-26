@@ -99,7 +99,8 @@ Not fitted:
 
 | | Model | Reference |
 |---|---|---|
-| mPAP ≥ 25 mmHg, FVC < 50%, pooled calibrated and advanced cohorts (n = 147) | 48% (39–56) | 46% (Shorr et al. 2007, 2,525 transplant candidates) |
+| mPAP ≥ 25 mmHg, FVC < 50%, pooled calibrated and advanced cohorts (n = 147) | 48% (39–56) | |
+| mPAP ≥ 25 mmHg, cases matched to the FVC of transplant candidates (5.1) | 33% (28–39) | 46% (Shorr et al. 2007, 2,525 candidates) |
 | mPAP > 40 mmHg, FVC < 50%, pooled (n = 147) | 8% (4–13) | ≈ 9% |
 | FVC, mPAP ≥ 25 vs < 25 mmHg, FVC < 50% | 35.7 vs 39.1% | 48.4 vs 51.4% |
 | AUC of FVC/DLCO for mPAP ≥ 25 (mean of 1,000 noise realisations) | 0.75 | 0.69–0.74 in ILD cohorts |
@@ -135,9 +136,11 @@ Cohorts with the fibrosis course and the lesion draws of the calibrated and adva
 | Mixed (0.5 A diffuse + 1.5 A × field weight) | 7 of 7 | −0.17 | 54% (46–63) | 16% (11–22) | 14% |
 | Field | 4 of 7 | −0.34 | 68% (60–76) | 31% (23–38) | 0% |
 | Scar only | 1 of 7 | −0.19 | 0% | 0% | 0% |
-| Patients | | ≈ 0 | 46% | ≈ 9% | |
+| Patients | | ≈ 0 | | | |
 
-With the scar-only lesion no case of 200 reaches 25 mmHg (maximum 23.9; 51 exceed 20 mmHg, 38 of them also without the lesion): the capillary bed of the scar is largely gone and flow goes elsewhere. Five runs of the field cohorts end with the oxygen demand not met; their last viable visit is used (`cohort_io.viable`).
+The transplant candidates of Shorr et al. (2007) have a mean FVC of 49.3% predicted (SD 16.6), so they are compared with cases weighted to that distribution (`src/transplant_candidates.py`, table S33). mPAP ≥ 25 and > 40 mmHg: 33% and 5% diffuse, 36% and 10% mixed, 47% and 15% field, against 46% and 9%. With the wedge pressures of the registry (10.2, SD 5.6 mmHg) in place of a left atrial pressure of 8 mmHg: 51% and 8%, 54% and 13%, 61% and 20%.
+
+With the scar-only lesion no case of 200 reaches 25 mmHg (maximum 23.9; 51 exceed 20 mmHg, 38 of them also without the lesion): flow goes to the preserved units, which lie in parallel. The result holds with `fib_c` of 0.5 and 1.0 (`data/scar_capillaries.tsv`: +0.20 and +0.25 mmHg in 20 cases, 0.14 with the 0.25 of the cohorts). Five runs of the field cohorts end with the oxygen demand not met; their last viable visit is used (`cohort_io.viable`).
 
 ### 5.2 Histological pattern
 

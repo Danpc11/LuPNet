@@ -37,23 +37,25 @@ Fitted to the human pulmonary arterial tree (Huang et al. 1996, 16 orders from 2
 | r(mPAP, FVC) | −0.08 | −0.25 to 0.10 | ≈ 0 |
 | DLCO, mPAP ≥ 25 / < 25 | 0.81 | 0.73–0.90 | 0.73 |
 
-These seven numbers were fitted with five vasculopathy parameters. Not fitted: the prevalence of mPAP ≥ 25 mmHg with FVC below 50% (48% vs 46% in transplant candidates) and of mPAP > 40 mmHg (8% vs about 9%), the small difference in FVC between cases with mPAP above and below 25 mmHg, and a distinct low-DLCO phenotype that contains 71% of the cases with mPAP ≥ 25 mmHg.
+These seven numbers were fitted with five vasculopathy parameters. The DLCO ratio of 0.73 was published for a threshold of 21 mmHg; with it the simulated ratio is 0.84 (0.76–0.91). Not fitted: the transplant candidates of result 3.
 
-**3. The lesion that matters sits in preserved lung, and only part of it can follow the scar.** Fibrosis thickens the vessels it surrounds, so the vasculopathy cannot be assumed independent of the fibrosis. LuPNet separates the possibilities by where the lesion sits (same fibrosis and same lesion draws in every cohort):
+**3. The lesion that matters reaches preserved lung.** Fibrosis thickens the vessels it surrounds, so the vasculopathy cannot be assumed independent of the fibrosis. LuPNet separates the possibilities by where the lesion sits (same fibrosis and same lesion draws in every cohort):
 
-| Lesion | Benchmarks met | r(mPAP, FVC) | mPAP ≥ 25, FVC < 50% | mPAP > 40, FVC < 50% | mPAP ≥ 25, FVC ≥ 70% |
-|---|---|---|---|---|---|
-| Diffuse (manuscript) | 7 of 7 | −0.08 | 48% | 8% | 23% |
-| Mixed: diffuse at half severity plus spreading (0.5 A diffuse + 1.5 A × field weight) | 7 of 7 | −0.17 | 54% | 16% | 14% |
-| Spreading from the scar into adjacent lung | 4 of 7 | −0.34 | 68% | 31% | 0% |
-| Inside the scar only | 1 of 7 | −0.19 | 0% | 0% | 0% |
-| Patients | | ≈ 0 | 46% | ≈ 9% | |
+| Lesion | Benchmarks met | r(mPAP, FVC) | mPAP ≥ 25, FVC < 50% | mPAP > 40, FVC < 50% | mPAP ≥ 25, FVC ≥ 70% | mPAP ≥ 25, matched | mPAP > 40, matched |
+|---|---|---|---|---|---|---|---|
+| Diffuse (manuscript) | 7 of 7 | −0.08 | 48% | 8% | 23% | 33% | 5% |
+| Mixed: diffuse at half severity plus spreading (0.5 A diffuse + 1.5 A × field weight) | 7 of 7 | −0.17 | 54% | 16% | 14% | 36% | 10% |
+| Spreading from the scar into adjacent lung | 4 of 7 | −0.34 | 68% | 31% | 0% | 47% | 15% |
+| Inside the scar only | 1 of 7 | −0.19 | 0% | 0% | 0% | 0% | 0% |
+| Patients | | ≈ 0 | | | | 46% | 9% |
 
-A lesion confined to the scar produces no mPAP ≥ 25 mmHg in 200 simulated cases (highest 23.9 mmHg; blood bypasses the scar). With the 2022 definition (mPAP > 20 mmHg) 51 of the 200 exceed the threshold, 41 of the 140 with the lesion and 10 of the 60 without it; against the same 200 cases simulated with the same fibrosis and no lesion (`src/paired_lesion.py`, table S29), the scar-only lesion adds a median of 0.19 mmHg (interquartile range 0.07 to 0.49; highest 2.24) and moves 13 of the 140 across 20 mmHg, all with FVC < 50%. Without any lesion no case reaches 25 mmHg (highest 22.5) and 38 of 200 exceed 20 mmHg, all with FVC < 50%; the diffuse lesion adds a median of 5.0 mmHg (2.0 to 9.1; highest 41.5), and every one of its 59 cases with mPAP ≥ 25 mmHg is below 25 without the lesion. A lesion that spreads from the scar produces PH that follows lung function and triples severe PH in advanced disease. A minor share of the lesion can therefore be a local consequence of fibrosis; the rest sits in preserved lung and is not proportional to the extent of fibrosis.
+Matched: cases weighted to the FVC of 2,525 transplant candidates (49 ± 17% predicted; `src/transplant_candidates.py`, table S33), who were not used for fitting. No location reproduces both values. With the wedge pressures of the registry in place of the 8 mmHg of the model, the shares are 51% and 8% (diffuse) and 54% and 13% (mixed), so these data do not separate a diffuse lesion from one that is denser near the scar. In the matched cases FVC is 9 points lower with mPAP of 25–40 mmHg than below 25 mmHg, against 1 point in the candidates.
+
+A lesion confined to the scar produces no mPAP ≥ 25 mmHg in 200 simulated cases (highest 23.9 mmHg; blood bypasses the scar). With the 2022 definition (mPAP > 20 mmHg) 51 of the 200 exceed the threshold, 41 of the 140 with the lesion and 10 of the 60 without it; against the same 200 cases simulated with the same fibrosis and no lesion (`src/paired_lesion.py`, table S29), the scar-only lesion adds a median of 0.19 mmHg (interquartile range 0.07 to 0.49; highest 2.24) and moves 13 of the 140 across 20 mmHg, all with FVC < 50%. Without any lesion no case reaches 25 mmHg (highest 22.5) and 38 of 200 exceed 20 mmHg, all with FVC < 50%; the diffuse lesion adds a median of 5.0 mmHg (2.0 to 9.1; highest 41.5), and every one of its 59 cases with mPAP ≥ 25 mmHg is below 25 without the lesion. A lesion that spreads from the scar produces PH that follows lung function and triples severe PH in advanced disease. With 50% or 100% of the capillaries of fibrotic units preserved instead of 25%, the scar-only lesion adds 0.20 and 0.25 mmHg in 20 cases (0.14 with 25%; `src/scar_capillaries.py`).
 
 **4. The findings are preserved with the UIP and the fibrotic NSIP pattern, and at altitude.** With a subpleural, basal, honeycombing pattern (UIP) or a homogeneous one without honeycombing (NSIP), mPAP ≥ 25 mmHg in mild-to-moderate disease is 17% in both and the pressure of a given lesion differs by 1 mmHg or less. In advanced disease (FVC < 50%) it is less frequent: 40% with UIP and 32% with NSIP, against 48% with the calibrated pattern. At the barometric pressure of Mexico City (585 mmHg) pressures change by less than 1 mmHg; blood gases do change.
 
-**Uncertainty of the lesion parameters.** The seven benchmarks constrain the three parameters of the lesion only loosely (`src/parameter_uncertainty.py`, tables S27–S28): the proportion of cases with a lesion is 0.57 to 0.94 (calibrated 0.70) and the median severity 0.73 to 2.26 (calibrated 1.5), with a correlation of −0.87 between them (fewer and more severe lesions fit as well as more and milder ones); the spread of the severity and the time constant of the lesion (1, 2 or 3 years: 33, 35 and 32% of the evidence) are not identified. With the parameters drawn from that distribution in every bootstrap resample, mPAP ≥ 25 mmHg in mild-to-moderate disease is 18.6% (95% interval 9.2 to 27.3; with fixed parameters 11.8 to 25.5), mPAP > 20 mmHg 46% (35 to 60), mPAP ≥ 25 mmHg with FVC < 50% 48% (37 to 59) and mPAP > 40 mmHg there 8% (2 to 16); the intervals are 1.0 to 1.6 times as wide and the seven benchmarks and the two of advanced disease stay inside. What the cases without lesion show does not depend on these parameters. Not covered: the parameters of the fibrosis, the ageing offset and the capillary cap.
+**Uncertainty of the lesion parameters.** The seven benchmarks constrain the three parameters of the lesion only loosely (`src/parameter_uncertainty.py`, tables S27–S28): the proportion of cases with a lesion is 0.57 to 0.94 (calibrated 0.70) and the median severity 0.73 to 2.26 (calibrated 1.5), with a correlation of −0.87 between them (fewer and more severe lesions fit as well as more and milder ones); the spread of the severity and the time constant of the lesion (1, 2 or 3 years: 33, 35 and 32% of the evidence) are not identified. With the parameters drawn from that distribution in every bootstrap resample, mPAP ≥ 25 mmHg in mild-to-moderate disease is 18.6% (95% interval 9.2 to 27.3; with fixed parameters 11.8 to 25.5), mPAP > 20 mmHg 46% (35 to 60), mPAP ≥ 25 mmHg with FVC < 50% 48% (37 to 59) and mPAP > 40 mmHg there 8% (2 to 16); the intervals are 1.0 to 1.6 times as wide and the seven benchmarks stay inside. What the cases without lesion show does not depend on these parameters. Not covered: the parameters of the fibrosis and the capillary cap; the ageing offset and the capillaries of the scar are tested apart (table S32, `data/scar_capillaries.tsv`).
 
 The derivation, the model and all numbers are in **[THEORY.md](THEORY.md)**.
 
@@ -67,7 +69,7 @@ Enter FVC and DLCO (required) and, if available, pulmonary artery diameter, BNP,
 
 - the estimated mPAP with its 90% interval, against the mPAP expected from fibrosis alone,
 - the probabilities of pulmonary hypertension (mPAP > 20 mmHg) and of relevant vasculopathy,
-- the probability of the low-DLCO phenotype and the DLCO expected for that FVC,
+- the probability of the low-DLCO phenotype and the DLCO expected for that FVC (with realistic noise the phenotype is separable in only 8 of 20 replicates, table S21),
 
 and places the patient on a map of the 260 simulated cases. It also reads a table of patients (`.csv`, `.tsv` or `.xlsx`), one row each. Column names are recognised with their usual variants in English and Spanish; the page shows which column was taken for each test, how many values are usable and which columns are not used, and lets the user correct the choice. The file is processed in the browser and is not sent anywhere.
 
@@ -83,7 +85,7 @@ and places the patient on a map of the 260 simulated cases. It also reads a tabl
 | A–a gradient, resting SpO₂ | mmHg, % | `A-a gradient`, `SpO2` |
 | Measured mPAP (only to compare) | mmHg | `mPAP`, `PAPm` |
 
-The area under the ROC curve for mPAP > 20 mmHg is 0.70 with FVC and DLCO and 0.85 with every input in held-out simulated cases, and 0.83 with FVC and DLCO and 0.91 with pulmonary artery diameter in 43 catheterised patients. In them mPAP is underestimated by 2 to 9 mmHg and the 90% interval contains the measured value in 53–70% (`src/validate_calculator.py`, `data/calculator_validation*.tsv`). It is a research tool and does not replace right heart catheterization.
+The area under the ROC curve for mPAP > 20 mmHg is 0.70 with FVC and DLCO and 0.85 with every input in held-out simulated cases, and 0.83 with FVC and DLCO and 0.91 with pulmonary artery diameter in 43 catheterised patients. In them mPAP is underestimated by 2 to 9 mmHg and the 90% interval contains the measured value in 53–70% (`src/validate_calculator.py`, `data/calculator_validation*.tsv`). These figures differ from those of the article (0.86 and 0.97), which come from `src/noninvasive_tool.py`: that estimate also uses the distribution of mPAP of the patients, their CT pattern and the discrepancy between model and patients. The calculator is a research tool and does not replace right heart catheterization.
 
 ---
 
@@ -146,6 +148,7 @@ Tables keep the numbers of the full supplement of version 0.4.0; the article use
 | Sensitivity to the lesion time constant and prevalence | S17 | S16 |
 | Uncertainty and identifiability of the lesion parameters | S27–S28 | |
 | Pressure added by the lesion, paired cases | S29 | |
+| Comparison with transplant candidates | S33 | |
 | Audit checks (pressure decomposition, aged lung, lesion saturation, phenotype under baseline spread) | S18–S21 | S17–S20 |
 | Non-invasive tool (cross-validation, measurement models, individual report) | S22–S24 | S21–S23 |
 | Location of the lesion | S25–S26 | S24–S25 |
@@ -207,6 +210,9 @@ Other cohorts of the article are not shipped; their final pressures are in `data
 | `src/scar_severity.py`, `data/scar_severity.tsv` | Scar-only lesion with the severity factor of the spreading lesion, against its pair without lesion; the cohort is generated with `WHAT=scar` and not shipped |
 | `src/schematics.py`, `src/graphical_abstract.py` | Drawings of the lung, the units and the arteriole used in the figures; graphical abstract |
 | `src/extent_of_fibrosis.py` | Table S31: lung lost in simulated cases with and without PH |
+| `src/transplant_candidates.py` | Table S33: simulated cases matched to the FVC of the transplant candidates |
+| `src/scar_capillaries.py`, `data/scar_capillaries.tsv` | Scar-only lesion with more capillaries in fibrotic units; `--run` simulates the cases again |
+| `src/table2_patients.py` | Table 2 of the article; needs the clinical file |
 | `src/ageing_sensitivity.py` | Table S32: pressures without vascular ageing and with 0.5 and 1.5 times its effect |
 | `src/sensing_sensitivity.py` | Pressures with mean shear only and with the exponent of systemic arteries, in 20 paired cases (`data/sensing_sensitivity.tsv`) |
 | `src/robustness_checks.py` | Checks quoted in the article: amplification by fibrosis, patterns, interaction in the parts of the pressure, influence of each patient without PH |

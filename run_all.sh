@@ -31,6 +31,8 @@ python3 src/lesion_location.py                # tables S25-S26: where the lesion
 python3 src/parameter_uncertainty.py          # tables S27-S28: uncertainty and identifiability of the lesion parameters, by weighting the simulated cases
 python3 src/paired_lesion.py                  # table S29: pressure added by the lesion, every case against its pair without lesion (data/paired_lesion.tsv)
 python3 src/scar_severity.py                  # scar-only lesion 5.8 times more severe (data/scar_severity.tsv)
+python3 src/scar_capillaries.py               # capillaries of the scar (data/scar_capillaries.tsv)
+python3 src/transplant_candidates.py          # table S33: cases matched to the transplant candidates
 python3 src/sensing_sensitivity.py            # mean shear only and systemic exponent, 20 paired cases (data/sensing_sensitivity.tsv)
 python3 src/ageing_sensitivity.py             # table S32: influence of the ageing of the vessels (data/ageing_sensitivity.tsv)
 python3 src/extent_of_fibrosis.py             # table S31: lung lost in cases with and without PH

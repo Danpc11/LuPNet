@@ -57,4 +57,4 @@ if __name__ == "__main__":
     S26.to_csv(os.path.join(OUT, "TableS26_PH_by_FVC_and_location.tsv"), sep="\t", index=False)
     show = ["mechanism", "n_mild", "ge25", "ge35", "rDLCO", "rFVC", "ratio", "targets_inside", "PH_adv", "severe_adv", "deaths"]
     print(S25[[c for c in show if c in S25]].to_string(index=False)); print(S26.to_string(index=False))
-    print("targets:", TARGETS, "| advanced disease: PH 46%, mPAP > 40 mmHg about 9%")
+    print("targets:", TARGETS, "| transplant candidates: transplant_candidates.py")

@@ -25,6 +25,7 @@ from cohort_io import final_visits, cases, last_visit
 from ph_stats import bootstrap, point, prevalence_ci
 import noninvasive_tool as nt
 import schematics as sc
+from transplant_candidates import matched, REGISTRY
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); F = os.path.join(ROOT, "results", "ph_cohorts"); OUT = os.path.join(ROOT, "results", "figures")
 MM = 1 / 25.4
@@ -309,29 +310,29 @@ def story3(clinical):
     for k in keys:
         tags = MECH[k][2]; Dk = final_visits(F, tags[0]); Mi = Dk[(Dk.FVC >= 50) & (Dk.FVC <= 90)].reset_index(drop=True)
         ci = bootstrap(Mi); rf.append((point(Mi)["rFVC"], *ci["rFVC"]))
-        P = pd.concat([final_visits(F, t) for t in tags], ignore_index=True); A5 = P[P.FVC < 50]
-        sev.append(prevalence_ci(A5, lambda d: d.mPAP > 40) if len(tags) > 1 else (0.0, 0.0, 0.0))
+        P = pd.concat([final_visits(F, t) for t in tags], ignore_index=True); m = matched(tags); sev.append((m["ge25"], m["gt40"]))
         hi = P[P.FVC >= 70]; pres.append(prevalence_ci(hi, lambda d: d.mPAP > PH) + (len(hi),))
 
-    def bars(ax, vals, ylabel, ref=None, reflab=None, ylim=None, extra=None):
+    def bars(ax, vals, ylabel, ref=None, reflab=None, ylim=None):
         v = np.array([a[0] for a in vals]); lo_ = np.array([a[1] for a in vals]); hi_ = np.array([a[2] for a in vals])
         ax.bar(x, v, 0.62, color=cols); ax.errorbar(x, v, yerr=[v - lo_, hi_ - v], fmt="none", ecolor=DARK, elinewidth=0.7, capsize=1.5)
-        xt, xl = list(x), list(labs)
-        if extra is not None:
-            ax.bar(len(keys), extra[0], 0.62, color="white", edgecolor=DARK, lw=0.9); ax.text(len(keys), extra[0] + 2, extra[1], ha="center", fontsize=5.4); xt.append(len(keys)); xl.append("Patients")
         if ref is not None:
             ax.axhline(ref, color=DARK, lw=0.9, ls="--"); ax.plot([], [], color=DARK, lw=0.9, ls="--", label=reflab); ax.legend(loc="upper right", fontsize=5.6, handlelength=1.8, borderaxespad=0.1)
-        ax.set_xticks(xt); ax.set_xticklabels(xl, fontsize=5.4, rotation=35, ha="right", rotation_mode="anchor"); ax.set(ylabel=ylabel)
+        ax.set_xticks(x); ax.set_xticklabels(labs, fontsize=5.4, rotation=35, ha="right", rotation_mode="anchor"); ax.set(ylabel=ylabel)
         if ylim: ax.set_ylim(*ylim)
     ax = g.cell(1, 1, "C", pad=PADB); bars(ax, rf, "$r$ (mPAP, FVC)", 0.05, "Patients with IPF", (-0.55, 0.25)); ax.axhline(0, color=DARK, lw=0.5)
-    ax = g.cell(1, 2, "D", pad=PADB); bars(ax, sev, "mPAP > 40 mmHg (%)", 9, "Transplant candidates", (0, 45))
-    extra = None
-    if clinical is not None:
-        V = clinical.dropna(subset=["FVC", "mPAP"]); V = V[V.FVC >= 70]; extra = (100 * (V.mPAP > PH).mean(), f"{int((V.mPAP > PH).sum())} of {len(V)}")
-    ax = g.cell(1, 3, "E", pad=PADB); bars(ax, pres, "mPAP > 20 mmHg (%)", None, None, (0, 105), extra)
+    ax = g.cell(1, 2, "D", pad=PADB); w = 0.4
+    for i, ref in enumerate((REGISTRY["ge25"], REGISTRY["gt40"])):          # simulated cases weighted to the FVC of the registry
+        v = np.array([s[i] for s in sev]); xb = x + (i - 0.5) * w
+        ax.bar(xb, v[:, 0], w * 0.92, color=cols, alpha=1 if i else 0.5); ax.errorbar(xb, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt="none", ecolor=DARK, elinewidth=0.7, capsize=1.2)
+        ax.axhline(ref, color=DARK, lw=0.9, ls="--")
+    ax.set_xticks(x); ax.set_xticklabels(labs, fontsize=5.4, rotation=35, ha="right", rotation_mode="anchor"); ax.set(ylabel="Cases (%)", ylim=(0, 88)); ax.set_yticks([0, 20, 40, 60])
+    for al, t in ((0.5, "mPAP ≥ 25 mmHg"), (1, "mPAP > 40 mmHg")): ax.bar([0], [0], color=NEUTRAL, alpha=al, label=t)
+    ax.plot([], [], color=DARK, lw=0.9, ls="--", label="Transplant candidates"); ax.legend(loc="upper right", fontsize=5.4, handlelength=1.6, borderaxespad=0.1, labelspacing=0.3)
+    ax = g.cell(1, 3, "E", pad=PADB); bars(ax, pres, "mPAP > 20 mmHg (%)", None, None, (0, 75))
     g.save("Figure3")
     for k, a, b, c in zip(keys, rf, sev, pres):
-        print(f"  {k:8s} rFVC {a[0]:.2f} ({a[1]:.2f} to {a[2]:.2f}) | >40 mmHg advanced {b[0]:.0f}% ({b[1]:.0f}-{b[2]:.0f}) | PH with FVC>=70: {c[0]:.0f}% (n = {c[3]})")
+        print(f"  {k:8s} rFVC {a[0]:.2f} ({a[1]:.2f} to {a[2]:.2f}) | matched to transplant candidates: >=25 mmHg {b[0][0]:.0f}%, >40 mmHg {b[1][0]:.0f}% | PH with FVC>=70: {c[0]:.0f}% (n = {c[3]})")
 
 
 # ---------------------------------------------------------------- Story4: UIP and NSIP
@@ -358,8 +359,7 @@ def story4(clinical):
     for j, (pat, (lab, c, tags)) in enumerate(PAT.items()):
         P = pd.concat([final_visits(F, t) for t in tags], ignore_index=True); A5 = P[P.FVC < 50]; v, lo, hi = prevalence_ci(A5, lambda d: d.mPAP >= 25)
         ax.bar(j, v, 0.62, color=c); ax.errorbar(j, v, yerr=[[v - lo], [hi - v]], fmt="none", ecolor=DARK, elinewidth=0.7, capsize=1.5); nadv.append(len(A5))
-    ax.axhline(46, color=DARK, lw=0.9, ls="--"); ax.plot([], [], color=DARK, lw=0.9, ls="--", label="Transplant candidates")
-    ax.set_xticks(range(3)); ax.set_xticklabels([f"{v[0]}\n(n = {n})" for v, n in zip(PAT.values(), nadv)], fontsize=5.6); ax.set(ylabel="mPAP ≥ 25 mmHg (%)", ylim=(0, 75)); ax.legend(loc="upper right", fontsize=5.6, handlelength=1.6)
+    ax.set_xticks(range(3)); ax.set_xticklabels([f"{v[0]}\n(n = {n})" for v, n in zip(PAT.values(), nadv)], fontsize=5.6); ax.set(ylabel="mPAP ≥ 25 mmHg (%), FVC < 50%", ylim=(0, 75))
     T = nt.trajectory_points(tags=("big2_uip", "adv2_uip", "big2_nsip", "adv2_nsip")); L = np.linspace(0.08, 0.75, 30)
     ax = g.cell(1, 0, "D", pad=(12.5, 10, 9, 6))
     for pat, ls in (("uip", "-"), ("nsip", "--")):
@@ -395,14 +395,11 @@ def story5(clinical):
             x = W[W.group == gname]; ax.plot(x[col], x.mPAP, mk, ms=3.2, color=c, mew=0, label=f"{gname if gname != 'other' else 'Other patterns'} (n = {len(x)})")
         r, p = trend(ax, W[col], W.mPAP); ax.axhline(PH, color=DARK, lw=0.5, ls=":"); stat(ax, r, p, len(W))
         ax.set(xlabel=lab, ylabel="Measured mPAP (mmHg)", ylim=(5, 82)); legend_below(ax, dy=-0.21, ncol=3)
-    ax = g.cell(1, 0, "C", pad=(12.5, 13.5, 2.5, 4)); bands = [(0, 50), (50, 70), (70, 101)]; xb = np.arange(3); w = 0.25
-    for j, k in enumerate(("field", "diffuse")):
-        P = pd.concat([final_visits(F, t) for t in MECH[k][2]], ignore_index=True)
-        ax.bar(xb + (j - 1) * w, [100 * (P[(P.FVC >= a) & (P.FVC < b)].mPAP > PH).mean() for a, b in bands], w * 0.92, color=MECH[k][1], label="Simulated, spreading" if k == "field" else "Simulated, diffuse")
+    ax = g.cell(1, 0, "C", pad=(12.5, 13.5, 2.5, 4)); bands = [(0, 50), (50, 70), (70, 101)]; xb = np.arange(3)
     o = [(int((V[(V.FVC >= a) & (V.FVC < b)].mPAP > PH).sum()), int(((V.FVC >= a) & (V.FVC < b)).sum())) for a, b in bands]
-    ax.bar(xb + w, [100 * a / b for a, b in o], w * 0.92, color="white", edgecolor=DARK, lw=0.9, label="Patients")
-    for i, (a, b) in enumerate(o): ax.text(xb[i] + w, 100 * a / b + 2, f"{a} of {b}", ha="center", fontsize=5.6)
-    ax.set_xticks(xb); ax.set_xticklabels(["< 50", "50–70", "≥ 70"]); ax.set(xlabel="FVC (%)", ylabel="mPAP > 20 mmHg (%)", ylim=(0, 118)); ax.set_yticks([0, 25, 50, 75, 100]); legend_below(ax, dy=-0.21, ncol=3)
+    ax.bar(xb, [100 * a / b for a, b in o], 0.55, color=LIGHT, edgecolor=DARK, lw=0.9)
+    for i, (a, b) in enumerate(o): ax.text(xb[i], 100 * a / b + 2, f"{a} of {b}", ha="center", fontsize=5.6)
+    ax.set_xticks(xb); ax.set_xticklabels(["< 50", "50–70", "≥ 70"]); ax.set(xlabel="FVC (% predicted)", ylabel="Patients with PH (%)", ylim=(0, 118)); ax.set_yticks([0, 25, 50, 75, 100])
     ax = g.cell(1, 1, "D", pad=(12.5, 13.5, 2.5, 4)); f = os.path.join(RUN["out"], "TableS24_individual_report.tsv")
     if os.path.exists(f):
         J = pd.read_csv(f, sep="\t").sort_values("mPAP_RHC").reset_index(drop=True); x = np.arange(len(J))

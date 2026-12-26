@@ -2,6 +2,13 @@
 
 Table numbers are those of the online supplement.
 
+## Unreleased
+
+- Comparison with transplant candidates at matched FVC (`src/transplant_candidates.py`, table S33) in place of all cases with FVC < 50%: the data do not separate a diffuse from a mixed lesion. Figures 3D and 4C, tables S27 and the documentation follow.
+- `src/scar_capillaries.py`, `data/scar_capillaries.tsv`: the scar-only lesion with 50% and 100% of the capillaries of fibrotic units.
+- Figures 3E and 5C no longer compare simulated cases with the referred patients.
+- `src/table2_patients.py`: Table 2 of the article.
+
 ## 0.5.0 (2026-12)
 
 - Pulmonary hypertension defined as mPAP > 20 mmHg (2022 ESC/ERS) in `make_figures_story.py` (`PH`); 25, 35 and 40 mmHg kept as severity classes. Figure 6B shows the mPAP/cardiac output slope against 3 mmHg per L/min.

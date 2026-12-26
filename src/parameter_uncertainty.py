@@ -115,7 +115,7 @@ def main(n_theta=6000, n_boot=2000, seed=0):
         o["gt20"] = 100 * (m.mPAP > 20).mean() if len(m) else np.nan; o["lesion_present"] = 100 * (bb.vasc_A > 0).mean(); o.update(advanced(bb, aa)); return o
     fixed = pd.DataFrame([resample(THETA0) for _ in range(n_boot)]); idx = rng.choice(n_theta, n_boot, p=om); prop = pd.DataFrame([resample(TH[i]) for i in idx])
     pt = dict(_one(B[band(B)].reset_index(drop=True), np.random.default_rng(2)), **advanced(B, A2)); pt.update(b0); pt["gt20"] = 100 * (B.mPAP[band(B)] > 20).mean(); pt["lesion_present"] = 100 * (B.vasc_A > 0).mean()
-    tg = dict(TARGETS, PH_FVC_lt50=46, mPAP_gt40_FVC_lt50=9)
+    tg = dict(TARGETS)               # transplant candidates are compared in transplant_candidates.py, at matched FVC
     U = pd.DataFrame([dict(quantity=k, benchmark=tg.get(k, np.nan), estimate=pt[k], fixed_lo=np.nanpercentile(fixed[k], 2.5), fixed_hi=np.nanpercentile(fixed[k], 97.5),
                            with_parameters_lo=np.nanpercentile(prop[k], 2.5), with_parameters_hi=np.nanpercentile(prop[k], 97.5)) for k in fixed.columns])
     U["width_ratio"] = (U.with_parameters_hi - U.with_parameters_lo) / (U.fixed_hi - U.fixed_lo)

@@ -148,7 +148,7 @@ def cmd_analyze(a):
     adv = R[R.FVC < 50]
     if len(adv):
         print(f"  FVC < 50%: n = {len(adv)}, PH {100 * (adv.mPAP >= 25).mean():.0f}%, mPAP >= 40 {100 * (adv.mPAP >= 40).mean():.0f}%"
-              "  (transplant candidates: 46%, ~9%)")
+              "  (comparison with transplant candidates: transplant_candidates.py)")
 
 
 if __name__ == "__main__":
